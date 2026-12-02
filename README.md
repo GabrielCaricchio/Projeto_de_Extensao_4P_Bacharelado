@@ -75,7 +75,7 @@ O **CyberTech** foi projetado para transformar o aprendizado de segurança da in
 
 1. **Front-end (`/front-end`)**: Single Page Application em Angular 22 standalone, HTML5 semântico, Vanilla CSS com glassmorphism, retícula de mira tática, Web Audio API, gerenciamento de temas e seção integrada `#chatbot`.
 2. **Back-end (`/back-end`)**: API REST em Java 21 com Spring Boot. Não serve páginas nem assets do Angular; recebe as chamadas `/api/*` encaminhadas pelo frontend e integra o chatbot.
-3. **Chatbot (`/chatbot`)**: Microsserviço Python 3.11 com FastAPI, LangChain Groq (`llama-3.3-70b-versatile`) e motor de contingência determinístico que responde todos os tópicos mesmo sem internet ou chave de API ativa.
+3. **Chatbot (`/chatbot`)**: Microsserviço Python 3.11 com FastAPI e LangChain Groq (`llama-3.3-70b-versatile`). Com `GROQ_API_KEY`, cada pergunta segue para a IA; se a API falhar, a contingência usa palavras-chave específicas com limites de palavra, ou informa que não encontrou um tópico quando a pergunta não corresponde à base offline.
 
 ---
 
@@ -138,7 +138,7 @@ O método mais simples e padronizado para executar todo o ecossistema CyberTech 
    cp .env.example .env
    ```
 
-   *(Opcional)* Insira sua chave `GROQ_API_KEY` dentro de `.env`. Se deixada vazia, o Chatbot ativará automaticamente o motor offline educacional de contingência.
+   *(Opcional)* Insira sua chave `GROQ_API_KEY` dentro de `.env`. Sem uma chave válida, o Chatbot não consegue consultar a IA e usa apenas a base offline, identificando suas respostas como contingência.
 3. **Inicie os contêineres:**
 
    ```bash

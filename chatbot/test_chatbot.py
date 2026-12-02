@@ -7,10 +7,14 @@ Verifica:
 """
 
 import logging
+import os
 import sys
 import types
 from types import SimpleNamespace
+from unittest.mock import patch
 
+import pytest
+from groq import GroqError
 from fastapi.testclient import TestClient
 from chatbot import app, buscar_resposta_educativa, responder_com_ia
 
@@ -57,9 +61,25 @@ def test_offline_fallback_themes():
         print(f"[PASS] Tema testado ({esperado}) respondeu adequadamente.")
 
 
+def test_offline_fallback_does_not_match_keyword_inside_another_word():
+    resposta = buscar_resposta_educativa(
+        "Qual guia de viagem para a Serra da Mantiqueira você recomenda?"
+    )
+
+    assert "Uso Inteligente e Ético da IA nos Estudos" not in resposta
+    assert "Não encontrei uma resposta específica" in resposta
+
+
+def test_offline_fallback_matches_accents_and_prefers_specific_topics():
+    resposta = buscar_resposta_educativa("Como evitar uma promoção falsa?")
+
+    assert "Golpes Digitais" in resposta
+
+
 def test_chat_endpoint_post():
-    payload = {"message": "Olá CyberBot! Como me protejo de golpes na internet?"}
-    response = client.post("/api/chat", json=payload)
+    with patch.dict(os.environ, {"GROQ_API_KEY": ""}):
+        payload = {"message": "Olá CyberBot! Como me protejo de golpes na internet?"}
+        response = client.post("/api/chat", json=payload)
     assert response.status_code == 200
     data = response.json()
     assert "reply" in data
@@ -71,6 +91,7 @@ def test_chat_endpoint_post():
 
 def test_configured_groq_returns_dynamic_response(monkeypatch):
     calls = {}
+    question = "Qual guia de viagem para a Serra da Mantiqueira você recomenda?"
 
     class FakeChatGroq:
         def __init__(self, **kwargs):
@@ -81,18 +102,23 @@ def test_configured_groq_returns_dynamic_response(monkeypatch):
             return SimpleNamespace(content="Resposta dinâmica da Groq.")
 
     monkeypatch.setenv("GROQ_API_KEY", "test-key")
-    monkeypatch.setenv("GROQ_MODEL", "test-model")
+    monkeypatch.setenv("GROQ_MODEL", " ")
     monkeypatch.setitem(sys.modules, "langchain_groq", types.SimpleNamespace(ChatGroq=FakeChatGroq))
 
-    assert responder_com_ia("Explique um tema novo.") == "Resposta dinâmica da Groq."
-    assert calls["model"] == "test-model"
+    response = client.post("/api/chat", json={"message": question})
+
+    assert response.status_code == 200
+    assert response.json()["reply"] == "Resposta dinâmica da Groq."
+    assert calls["model"] == "llama-3.3-70b-versatile"
     assert calls["api_key"] == "test-key"
+    assert calls["messages"][-1] == ("human", question)
 
 
 def test_groq_failure_logs_status_without_exposing_key(monkeypatch, caplog):
     secret = "test-key-that-must-not-be-logged"
+    question = "Qual guia de viagem para a Serra da Mantiqueira você recomenda?"
 
-    class FakeGroqError(Exception):
+    class FakeGroqError(GroqError):
         status_code = 401
 
     class FakeChatGroq:
@@ -106,12 +132,39 @@ def test_groq_failure_logs_status_without_exposing_key(monkeypatch, caplog):
     monkeypatch.setitem(sys.modules, "langchain_groq", types.SimpleNamespace(ChatGroq=FakeChatGroq))
 
     with caplog.at_level(logging.WARNING, logger="chatbot"):
-        response = responder_com_ia("Como me protejo de phishing?")
+        response = client.post("/api/chat", json={"message": question})
 
-    assert "Resposta fornecida pela base pedagógica CyberTech offline." in response
+    reply = response.json()["reply"]
+    assert "Não encontrei uma resposta específica" in reply
+    assert "Uso Inteligente e Ético da IA nos Estudos" not in reply
+    assert "Resposta fornecida pela base pedagógica CyberTech offline." in reply
     assert "error_type=FakeGroqError" in caplog.text
     assert "status_code=401" in caplog.text
     assert secret not in caplog.text
+
+
+def test_missing_key_uses_explicit_offline_response(monkeypatch):
+    monkeypatch.setenv("GROQ_API_KEY", "  ")
+
+    response = responder_com_ia("Qual guia de viagem para a Serra da Mantiqueira?")
+
+    assert "Não encontrei uma resposta específica" in response
+    assert "Resposta fornecida pela base pedagógica CyberTech offline." in response
+
+
+def test_non_groq_exception_is_not_hidden_by_fallback(monkeypatch):
+    class FakeChatGroq:
+        def __init__(self, **kwargs):
+            pass
+
+        def invoke(self, messages):
+            raise RuntimeError("unexpected programming error")
+
+    monkeypatch.setenv("GROQ_API_KEY", "test-key")
+    monkeypatch.setitem(sys.modules, "langchain_groq", types.SimpleNamespace(ChatGroq=FakeChatGroq))
+
+    with pytest.raises(RuntimeError, match="unexpected programming error"):
+        responder_com_ia("Pergunta arbitrária")
 
 
 def test_empty_message_validation():
