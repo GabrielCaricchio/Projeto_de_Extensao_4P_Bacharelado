@@ -1,0 +1,158 @@
+name: CI/CD & Deploy to Vercel
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+    branches:
+      - main
+  workflow_dispatch:
+
+concurrency:
+  group: ci-cd-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  test-frontend:
+    name: Front-end Tests & Build (Angular)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: front-end
+    env:
+      CI: true
+      NG_CLI_ANALYTICS: false
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          cache: npm
+          cache-dependency-path: front-end/package-lock.json
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Run unit tests (Vitest)
+        run: npm test -- --watch=false
+
+      - name: Build production bundle
+        run: npm run build
+
+  test-backend:
+    name: Back-end Tests & Package (Spring Boot)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: back-end
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Java 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+          cache: maven
+
+      - name: Ensure Maven Wrapper is executable
+        run: chmod +x mvnw
+
+      - name: Run unit tests
+        run: ./mvnw -B test
+
+      - name: Verify JAR packaging
+        run: ./mvnw -B package -DskipTests
+
+  test-chatbot:
+    name: Chatbot Tests (FastAPI)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: chatbot
+    env:
+      GROQ_API_KEY: ""
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: |
+            chatbot/requirements.txt
+            chatbot/requirements-test.txt
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt -r requirements-test.txt
+
+      - name: Syntax check
+        run: python -m py_compile chatbot.py test_chatbot.py
+
+      - name: Run pytest suite
+        run: pytest -v
+
+      - name: Run smoke test script
+        run: python test_chatbot.py
+
+  deploy-vercel:
+    name: Deploy to Vercel (Production)
+    needs: [test-frontend, test-backend, test-chatbot]
+    if: (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    environment:
+      name: production
+      url: ${{ steps.deploy.outputs.url }}
+    env:
+      VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+      VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
+      VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Validate Vercel secrets
+        run: |
+          missing=0
+          for var in VERCEL_TOKEN VERCEL_ORG_ID VERCEL_PROJECT_ID; do
+            if [ -z "${!var}" ]; then
+              echo "::error::Missing required GitHub secret: $var"
+              missing=1
+            fi
+          done
+          exit $missing
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+
+      - name: Setup Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install Vercel CLI
+        run: npm install --global vercel@68.2.0
+
+      - name: Pull Vercel environment & settings
+        run: vercel pull --yes --environment=production
+
+      - name: Build Vercel Services (Production)
+        run: vercel build --prod --yes
+
+      - name: Deploy prebuilt artifacts to Vercel
+        id: deploy
+        run: |
+          url=$(vercel deploy --prebuilt --prod --yes | tail -n 1 | tr -d '[:space:]')
+          echo "url=$url" >> "$GITHUB_OUTPUT"
+          echo "Deployed to Vercel: $url"

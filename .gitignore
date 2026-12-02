@@ -71,3 +71,8 @@ testem.log
 connect.lock
 libpeerconnection.log
 
+# Vercel local artifacts
+.vercel/
+
+
+.vercel

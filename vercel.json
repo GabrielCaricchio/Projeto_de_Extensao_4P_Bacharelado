@@ -1,0 +1,51 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "git": {
+    "deploymentEnabled": false
+  },
+  "services": {
+    "frontend": {
+      "root": "front-end",
+      "framework": "angular",
+      "installCommand": "npm ci",
+      "buildCommand": "npm run build",
+      "outputDirectory": "dist/front-end/browser",
+      "rewrites": [
+        {
+          "source": "/(.*)",
+          "destination": "/index.html"
+        }
+      ]
+    },
+    "chatbot": {
+      "root": "chatbot",
+      "entrypoint": "chatbot:app",
+      "functions": {
+        "**/*.py": {
+          "maxDuration": 60,
+          "excludeFiles": "{**/test_*.py,**/__pycache__/**,**/.pytest_cache/**,Dockerfile.api,requirements-test.txt}"
+        }
+      }
+    }
+  },
+  "rewrites": [
+    {
+      "source": "/api/(.*)",
+      "destination": {
+        "service": "chatbot"
+      }
+    },
+    {
+      "source": "/health",
+      "destination": {
+        "service": "chatbot"
+      }
+    },
+    {
+      "source": "/(.*)",
+      "destination": {
+        "service": "frontend"
+      }
+    }
+  ]
+}
