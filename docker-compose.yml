@@ -41,8 +41,8 @@ services:
   # =========================================================================
   chatbot-api:
     build:
-      context: .
-      dockerfile: chatbot/Dockerfile.api
+      context: ./chatbot
+      dockerfile: Dockerfile.api
     container_name: cybertech-chatbot-api2
     env_file:
       - path: ./.env
@@ -51,6 +51,7 @@ services:
         required: false
     environment:
       - GROQ_MODEL=${GROQ_MODEL:-llama-3.3-70b-versatile}
+      - PORT=8000
     networks:
       - cybertech-network2
     restart: unless-stopped

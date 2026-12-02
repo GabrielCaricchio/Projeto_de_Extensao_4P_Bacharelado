@@ -19,13 +19,8 @@
     },
     "chatbot": {
       "root": "chatbot",
-      "entrypoint": "chatbot:app",
-      "functions": {
-        "**/*.py": {
-          "maxDuration": 60,
-          "excludeFiles": "{**/test_*.py,**/__pycache__/**,**/.pytest_cache/**,Dockerfile.api,requirements-test.txt}"
-        }
-      }
+      "runtime": "container",
+      "entrypoint": "Dockerfile.api"
     }
   },
   "rewrites": [

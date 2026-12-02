@@ -136,11 +136,6 @@ jobs:
         with:
           node-version: "24"
 
-      - name: Setup Python 3.12
-        uses: actions/setup-python@v5
-        with:
-          python-version: "3.12"
-
       - name: Install Vercel CLI
         run: npm install --global vercel@68.2.0
 

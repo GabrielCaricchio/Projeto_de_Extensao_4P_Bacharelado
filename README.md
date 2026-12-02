@@ -1,3 +1,5 @@
+j
+
 # 🛡️ CyberTech — Plataforma Educacional de Cibersegurança
 
 > **Educação Digital, Cidadania e IA Responsável para Crianças e Adolescentes**
@@ -240,15 +242,15 @@ CHATBOT_URL=http://localhost:8000
 
 ## 🔌 Mapeamento de Portas e Endpoints da API
 
-| Serviço            | Porta Padrão                  | Endpoint      | Método | Descrição                                               |
-| :------------------ | :----------------------------- | :------------ | :------ | :-------------------------------------------------------- |
-| **Front-end Angular** | `4200` (Dev/Docker) / `80` (Docker) | `/` | GET | Interface CyberTech SPA, servida pelo Angular/Nginx |
-| **Front-end Angular** | `4200` (Docker) | `/api/*` | conforme API | Proxy reverso para o Spring Boot |
-| **Back-end** | `8080` | `/` e rotas de páginas | GET | Redirecionamento para o Angular; não serve arquivos da interface |
-| **Back-end**  | `8080`                       | `/api/chat` | POST    | Proxy seguro e sanitizado para o Chatbot                  |
-| **Chatbot**   | `8000`                       | `/api/chat` | POST    | Processamento de mensagens com LLM / contingência        |
-| **Chatbot**   | `8000`                       | `/health`   | GET     | Status do serviço de IA e disponibilidade do Groq        |
-| **Chatbot**   | `8000`                       | `/docs`     | GET     | Documentação Swagger/OpenAPI interativa                 |
+| Serviço                    | Porta Padrão                           | Endpoint                  | Método      | Descrição                                                       |
+| :-------------------------- | :-------------------------------------- | :------------------------ | :----------- | :---------------------------------------------------------------- |
+| **Front-end Angular** | `4200` (Dev/Docker) / `80` (Docker) | `/`                     | GET          | Interface CyberTech SPA, servida pelo Angular/Nginx               |
+| **Front-end Angular** | `4200` (Docker)                       | `/api/*`                | conforme API | Proxy reverso para o Spring Boot                                  |
+| **Back-end**          | `8080`                                | `/` e rotas de páginas | GET          | Redirecionamento para o Angular; não serve arquivos da interface |
+| **Back-end**          | `8080`                                | `/api/chat`             | POST         | Proxy seguro e sanitizado para o Chatbot                          |
+| **Chatbot**           | `8000`                                | `/api/chat`             | POST         | Processamento de mensagens com LLM / contingência                |
+| **Chatbot**           | `8000`                                | `/health`               | GET          | Status do serviço de IA e disponibilidade do Groq                |
+| **Chatbot**           | `8000`                                | `/docs`                 | GET          | Documentação Swagger/OpenAPI interativa                         |
 
 ### Exemplo de Payload para `/api/chat`:
 
