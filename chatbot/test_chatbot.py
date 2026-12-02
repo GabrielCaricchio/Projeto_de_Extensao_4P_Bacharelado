@@ -16,7 +16,7 @@ from unittest.mock import patch
 import pytest
 from groq import GroqError
 from fastapi.testclient import TestClient
-from chatbot import app, buscar_resposta_educativa, responder_com_ia
+from chatbot import SYSTEM_INSTRUCTIONS, app, buscar_resposta_educativa, responder_com_ia
 
 client = TestClient(app)
 
@@ -109,9 +109,13 @@ def test_configured_groq_returns_dynamic_response(monkeypatch):
 
     assert response.status_code == 200
     assert response.json()["reply"] == "Resposta dinâmica da Groq."
-    assert calls["model"] == "llama-3.3-70b-versatile"
+    assert calls["model"] == "openai/gpt-oss-120b"
     assert calls["api_key"] == "test-key"
-    assert calls["messages"][-1] == ("human", question)
+    assert calls["reasoning_format"] == "hidden"
+    assert len(calls["messages"]) == 1
+    assert calls["messages"][0][0] == "human"
+    assert SYSTEM_INSTRUCTIONS in calls["messages"][0][1]
+    assert calls["messages"][0][1].endswith(f"Dúvida do usuário: {question}")
 
 
 def test_groq_failure_logs_status_without_exposing_key(monkeypatch, caplog):
