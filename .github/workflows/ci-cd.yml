@@ -1,4 +1,4 @@
-name: CI - Build and test
+name: CI/CD - Build, Test and Deploy
 
 on:
   push:
@@ -103,3 +103,51 @@ jobs:
 
       - name: Run smoke test script
         run: python test_chatbot.py
+
+  deploy-vercel:
+    name: Deploy to Vercel (Production)
+    needs: [test-frontend, test-backend, test-chatbot]
+    if: (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    environment:
+      name: production
+      url: ${{ steps.deploy.outputs.url }}
+    env:
+      VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+      VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
+      VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Validate Vercel secrets
+        run: |
+          missing=0
+          for var in VERCEL_TOKEN VERCEL_ORG_ID VERCEL_PROJECT_ID; do
+            if [ -z "${!var}" ]; then
+              echo "::error::Missing required GitHub secret: $var"
+              missing=1
+            fi
+          done
+          exit $missing
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+
+      - name: Install Vercel CLI
+        run: npm install --global vercel@68.2.0
+
+      - name: Pull Vercel environment and settings
+        run: vercel pull --yes --environment=production
+
+      - name: Build Vercel services for production
+        run: vercel build --prod --yes
+
+      - name: Deploy prebuilt artifacts to Vercel
+        id: deploy
+        run: |
+          url=$(vercel deploy --prebuilt --prod --yes | tail -n 1 | tr -d '[:space:]')
+          echo "url=$url" >> "$GITHUB_OUTPUT"
+          echo "Deployed to Vercel: $url"

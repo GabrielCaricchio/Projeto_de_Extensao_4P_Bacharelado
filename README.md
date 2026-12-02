@@ -18,9 +18,10 @@
    - [Back-end (Spring Boot / Java)](#2-back-end-spring-boot--java)
    - [Front-end (Angular / TypeScript)](#3-front-end-angular--typescript)
 8. [Configuração de Variáveis de Ambiente](#-configuração-de-variáveis-de-ambiente)
-9. [Mapeamento de Portas e Endpoints da API](#-mapeamento-de-portas-e-endpoints-da-api)
-10. [Testes Automatizados](#-testes-automatizados)
-11. [Diretrizes de Segurança e Boas Práticas](#-diretrizes-de-segurança-e-boas-práticas)
+9. [Deploy em Produção na Vercel](#-deploy-em-produção-na-vercel)
+10. [Mapeamento de Portas e Endpoints da API](#-mapeamento-de-portas-e-endpoints-da-api)
+11. [Testes Automatizados](#-testes-automatizados)
+12. [Diretrizes de Segurança e Boas Práticas](#-diretrizes-de-segurança-e-boas-práticas)
 
 ---
 
@@ -235,6 +236,42 @@ CHATBOT_URL=http://localhost:8000
 ```
 
 > **Nota pedagógica**: O assistente **CyberBot** conta com um motor de contingência baseado em processamento de linguagem natural por palavras-chave com mais de 100 regras cobrindo todos os 11 temas educacionais. Mesmo sem chave Groq ou conexão com a internet, o aluno continuará recebendo orientações didáticas completas sobre senhas, phishing, Pix, cyberbullying, IA e denúncia no Disque 100.
+
+---
+
+## 🚀 Deploy em Produção na Vercel
+
+O workflow `.github/workflows/ci-cd.yml` executa os testes do Front-end, do Back-end e do Chatbot. O deploy de produção só é iniciado após esses três checks passarem e somente para pushes ou execuções manuais (`workflow_dispatch`) associados à branch `main`.
+
+O fluxo usa o Vercel CLI `68.2.0` em modo pré-compilado:
+
+1. `vercel pull --yes --environment=production`
+2. `vercel build --prod --yes`
+3. `vercel deploy --prebuilt --prod --yes`
+
+Configure estes **GitHub Actions secrets** no repositório antes de habilitar o deploy:
+
+| Secret | Uso |
+| :------ | :--- |
+| `VERCEL_TOKEN` | Autentica o Vercel CLI |
+| `VERCEL_ORG_ID` | Identifica a organização ou conta da Vercel |
+| `VERCEL_PROJECT_ID` | Identifica o projeto da Vercel associado ao repositório |
+
+Os valores devem ser obtidos no painel da Vercel e cadastrados em **Settings > Secrets and variables > Actions**. Não coloque tokens ou IDs em arquivos versionados.
+
+O projeto da Vercel também deve possuir o projeto Git associado e as variáveis de ambiente necessárias para o Chatbot, especialmente `GROQ_API_KEY` e `GROQ_MODEL`, configuradas no ambiente de Production da Vercel. `GROQ_API_KEY` é opcional para o modo offline de contingência, mas habilita o modelo Groq em produção.
+
+O arquivo `vercel.json` desativa o deploy automático do Git da Vercel (`git.deploymentEnabled: false`). Assim, pushes não criam deploys duplicados: a implantação oficial é feita pelo GitHub Actions após os testes. Pull requests continuam executando somente os jobs de validação.
+
+### Roteamento em produção
+
+| Caminho | Destino |
+| :------- | :------- |
+| `/api/*` | Serviço Chatbot |
+| `/health` | Serviço Chatbot |
+| Todas as demais rotas | Front-end Angular (fallback SPA para `index.html`) |
+
+Configure o projeto da Vercel para usar o diretório raiz deste repositório. O Front-end é compilado a partir de `front-end`, o Chatbot usa o `Dockerfile.api` em `chatbot`, e o Back-end Spring Boot continua sendo executado separadamente pelo Docker Compose ou por um serviço próprio.
 
 ---
 
