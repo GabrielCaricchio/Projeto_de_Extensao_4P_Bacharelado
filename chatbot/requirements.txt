@@ -1,4 +1,5 @@
 langchain-groq
+groq
 python-dotenv
 fastapi
 uvicorn[standard]

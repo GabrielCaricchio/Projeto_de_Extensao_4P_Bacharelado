@@ -1,6 +1,7 @@
+import logging
 import os
 import re
-import logging
+import unicodedata
 from datetime import datetime
 from pathlib import Path
 
@@ -8,6 +9,7 @@ from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
 from dotenv import load_dotenv
+from groq import GroqError
 
 # Carrega variáveis de ambiente do arquivo .env
 load_dotenv()
@@ -77,15 +79,15 @@ Resumo do material educativo oficial:
 # Base de conhecimento educativo de contingência (quando chave Groq não configurada ou API offline)
 CONHECIMENTO_OFFLINE = [
     {
-        "keywords": ["phishing", "pescar", "link falso", "site clonado", "link suspeito", "mensagem falsa"],
+        "keywords": ["phishing", "link falso", "site clonado", "link suspeito", "mensagem falsa"],
         "reply": "🎣 **O que é Phishing?**\n\nPhishing é uma cilada em que criminosos criam mensagens, e-mails ou páginas falsas que imitam serviços conhecidos (como jogos, redes sociais ou bancos) para 'pescar' suas senhas, códigos de SMS ou dinheiro.\n\n🛡️ **Como se proteger:**\n• Nunca clique em links que prometem prêmios surpresa, dinheiro fácil ou skins grátis.\n• Confira sempre o endereço (URL) completo na barra do navegador.\n• Serviços legítimos não pedem sua senha nem código de verificação por link inesperado.\n\nSe tiver dúvidas sobre um link, converse com um adulto de confiança antes de clicar!"
     },
     {
-        "keywords": ["golpe", "pix", "dinheiro", "promocao", "loja falsa", "sorteio", "premio"],
+        "keywords": ["golpe digital", "golpes digitais", "pix", "promocao", "loja falsa", "sorteio", "premio"],
         "reply": "💳 **Golpes Digitais & Cuidados com Pix**\n\nGolpistas costumam inventar promoções mirabolantes, lojas falsas na internet com preços ridiculamente baixos ou mensagens urgentes se passando por amigos pedindo dinheiro emprestado via Pix.\n\n⚠️ **Sinais de Alerta:**\n• Ofertas boas demais para ser verdade.\n• Pressão para pagar imediatamente antes que a oportunidade 'acabe'.\n• Pedido de transferências para contas com nomes desconhecidos.\n\n💡 **Dica CyberTech:** Sempre confirme pedidos de dinheiro por uma ligação ou pessoalmente com quem pediu. Não pague taxas para resgatar prêmios sorteados que você nunca concorreu!"
     },
     {
-        "keywords": ["cyberbullying", "bullying", "xingamento", "ofensa", "exclusao", "humilhacao", "grupo"],
+        "keywords": ["cyberbullying", "bullying", "xingamento", "ofensa", "exclusao", "humilhacao"],
         "reply": "🤝 **Cyberbullying: Respeito e Cidadania Online**\n\nCyberbullying é o uso de mensagens, comentários, piadas ofensivas, montagens ou exclusão intencional de grupos para humilhar e intimidar alguém na internet.\n\n🛡️ **O que fazer se acontecer:**\n1. **Não revide:** responder com raiva só alimenta o conflito.\n2. **Guarde provas:** tire prints da tela contendo a data, horário e perfil do autor.\n3. **Bloqueie e denuncie:** utilize as ferramentas da própria rede ou jogo.\n4. **Peça ajuda:** converse imediatamente com seus pais, responsáveis ou professores.\n\n❤️ **Lembre-se sempre:** A vítima NUNCA é culpada pela agressão. Conte com o apoio de adultos de confiança e canais como o Helpline da SaferNet (helpline.br)!"
     },
     {
@@ -93,7 +95,7 @@ CONHECIMENTO_OFFLINE = [
         "reply": "🔐 **Crie Senhas Blindadas com a CyberTech!**\n\nSua senha é a chave da sua vida digital. Uma senha fraca como '123456' ou o nome do seu cachorro pode ser descoberta em segundos por programas maliciosos.\n\n✨ **Regras de Ouro:**\n• **Seja longo:** use pelo menos 12 caracteres (ex: junte 3 ou 4 palavras que você gosta, como `TubaraoAzulSaltou99!`).\n• **Seja único:** use uma senha diferente para cada conta importante.\n• **Ative o MFA (Verificação em Duas Etapas):** mesmo se alguém descobrir sua senha, precisará do código enviado ao seu aparelho para entrar.\n• **Segredo total:** nunca compartilhe sua senha nem com seus melhores amigos!"
     },
     {
-        "keywords": ["ia", "inteligencia artificial", "chatgpt", "gemini", "estudos", "estudo", "trabalho escolar"],
+        "keywords": ["ia", "inteligencia artificial", "chatgpt", "gemini", "trabalho escolar"],
         "reply": "🤖 **Uso Inteligente e Ético da IA nos Estudos**\n\nFerramentas de Inteligência Artificial generativa são assistentes fantásticos para explicar matérias difíceis, sugerir ideias de redação ou criar exercícios de fixação, mas têm limites sérios!\n\n🧠 **Como usar da forma certa:**\n• **Aprenda o método, não apenas a resposta:** peça para a IA explicar o 'passo a passo' de uma equação em vez de só dar o resultado.\n• **Cuidado com 'alucinações':** a IA inventa dados, datas e citações falsas com muita convicção. Sempre verifique fatos em livros e fontes confiáveis!\n• **Não copie e cole:** entregar um trabalho gerado por IA como se fosse seu é plágio e prejudica seu próprio aprendizado.\n• **Privacidade:** nunca insira dados pessoais, documentos ou fotos privadas nos chats de IA."
     },
     {
@@ -101,7 +103,7 @@ CONHECIMENTO_OFFLINE = [
         "reply": "🦠 **Malwares: Programas Maliciosos e Vírus**\n\nMalware é qualquer programa feito para danificar seu celular, tablet ou computador, roubar senhas ou exibir propagandas abusivas.\n\n🛡️ **Dicas de Proteção:**\n• Baixe aplicativos apenas de lojas oficiais (Google Play, App Store, Steam, etc.).\n• Fuja de 'mods', 'cracks' e cheats gratuitos de jogos baixados em sites estranhos.\n• Mantenha o sistema operacional e antivírus sempre atualizados.\n• Se o dispositivo começar a esquentar, travar ou abrir propagandas sozinho, peça ajuda a um responsável para fazer uma verificação completa de segurança!"
     },
     {
-        "keywords": ["rede social", "redes sociais", "instagram", "tiktok", "privacidade", "fotos", "localizacao"],
+        "keywords": ["rede social", "redes sociais", "instagram", "tiktok", "privacidade", "localizacao"],
         "reply": "📱 **Uso Seguro de Redes Sociais**\n\nAs redes sociais são ótimas para conversar e se divertir, mas exigem cautela para proteger sua segurança física e digital.\n\n🔒 **Recomendações Essenciais:**\n• **Perfil privado:** prefira manter seu perfil restrito a amigos que você realmente conhece no mundo real.\n• **Cuidado com a localização:** evite postar fotos em tempo real mostrando seu uniforme da escola, fachada da sua casa ou rotina de horários.\n• **Pense antes de postar:** tudo o que cai na internet pode ser salvo e compartilhado por outros, mesmo se você apagar depois.\n• **Desconhecidos:** não aceite pedidos de amizade de perfis misteriosos e nunca combine encontros escondido dos seus pais!"
     },
     {
@@ -109,33 +111,62 @@ CONHECIMENTO_OFFLINE = [
         "reply": "🔍 **Como Detectar Fake News e Conteúdos Falsos de IA**\n\nNotícias falsas e montagens criadas com IA são feitas para despertar sentimentos fortes como medo, raiva ou curiosidade exagerada, fazendo as pessoas compartilharem sem pensar.\n\n🕵️‍♂️ **Passo a passo para checar:**\n1. **Leia a matéria inteira**, não apenas a manchete bombástica.\n2. **Confira a fonte:** o site é conhecido e confiável? Há data da publicação?\n3. **Pesquise em outros veículos:** jornais conhecidos confirmam a notícia?\n4. **Desconfie de áudios e vídeos mirabolantes:** hoje em dia vozes e rostos podem ser clonados com IA.\n5. **Na dúvida, NÃO compartilhe!** Quebrar a corrente da desinformação é um ato de cidadania."
     },
     {
-        "keywords": ["engenharia social", "manipulacao", "urgencia", "medo", "pressao"],
+        "keywords": ["engenharia social", "manipulacao", "urgencia"],
         "reply": "🎭 **Engenharia Social: A Arte do Engano**\n\nEm vez de invadir um computador com códigos difíceis, o golpista de engenharia social ataca as emoções das pessoas: usa urgência ('sua conta será bloqueada em 5 minutos!'), medo, curiosidade ou finge ser alguém conhecido.\n\n🛡️ **O antídoto da CyberTech:**\n• **Respire fundo e pause:** toda vez que uma mensagem exigir pressa ou pedir segredo absoluto, ligue o radar de desconfiança.\n• **Desconfie e verifique:** faça contato direto com a pessoa ou empresa pelo canal oficial antes de tomar qualquer atitude."
     }
 ]
 
 
-def buscar_resposta_educativa(pergunta: str) -> str:
-    """Busca resposta adequada no conteúdo educativo oficial para fallback inteligente."""
-    p_lower = pergunta.lower()
-    
-    for item in CONHECIMENTO_OFFLINE:
-        for kw in item["keywords"]:
-            if re.search(r'\b' + re.escape(kw) + r'\b', p_lower) or kw in p_lower:
-                return item["reply"]
+def _normalizar_texto(texto: str) -> str:
+    texto_normalizado = unicodedata.normalize("NFKD", texto.casefold())
+    return "".join(caractere for caractere in texto_normalizado if not unicodedata.combining(caractere))
 
-    # Resposta educativa padrão acolhedora
+
+def _corresponde_palavra_chave(texto: str, palavra_chave: str) -> bool:
+    palavra_normalizada = _normalizar_texto(palavra_chave)
+    return re.search(rf"(?<!\w){re.escape(palavra_normalizada)}(?!\w)", texto) is not None
+
+
+def buscar_resposta_educativa(pergunta: str) -> str:
+    """Busca uma resposta offline específica sem casar palavras dentro de outras palavras."""
+    pergunta_normalizada = _normalizar_texto(pergunta)
+    resposta_escolhida = None
+    maior_especificidade = 0
+    empate = False
+
+    for item in CONHECIMENTO_OFFLINE:
+        correspondencias = [
+            _normalizar_texto(palavra_chave)
+            for palavra_chave in item["keywords"]
+            if _corresponde_palavra_chave(pergunta_normalizada, palavra_chave)
+        ]
+        if not correspondencias:
+            continue
+
+        especificidade = max(
+            len(palavra_chave.split()) * 100 + len(palavra_chave)
+            for palavra_chave in correspondencias
+        )
+        if especificidade > maior_especificidade:
+            resposta_escolhida = item["reply"]
+            maior_especificidade = especificidade
+            empate = False
+        elif especificidade == maior_especificidade:
+            empate = True
+
+    if resposta_escolhida and not empate:
+        return resposta_escolhida
+
     return (
-        "Olá! Sou o **CyberBot**, o assistente de segurança digital da **CyberTech**! 🛡️✨\n\n"
-        "Estou aqui para te ajudar a navegar na internet com segurança, responsabilidade e inteligência. "
-        "Você pode me perguntar sobre:\n\n"
+        "Não encontrei uma resposta específica para essa pergunta na base offline. "
+        "Sem acesso à IA, posso orientar sobre os temas de segurança digital da CyberTech:\n\n"
         "• Como se proteger de **golpes e links falsos (phishing)**\n"
         "• Como criar **senhas seguras e ativar verificação em duas etapas**\n"
         "• O que fazer diante de situações de **cyberbullying**\n"
         "• Como usar **redes sociais com privacidade**\n"
         "• Dicas para usar **Inteligência Artificial nos estudos sem colar**\n"
         "• Como identificar **notícias falsas (fake news) e malwares**\n\n"
-        "Qual assunto você gostaria de explorar hoje?"
+        "Se sua pergunta não é sobre esses temas, tente novamente quando a IA estiver disponível."
     )
 
 
@@ -153,43 +184,46 @@ def _get_error_status_code(error: Exception) -> int | None:
     return status_code if isinstance(status_code, int) else None
 
 
+def _resposta_de_contingencia(pergunta: str) -> str:
+    resposta_base = buscar_resposta_educativa(pergunta)
+    return (
+        f"{resposta_base}\n\n"
+        "*(Resposta fornecida pela base pedagógica CyberTech offline. "
+        "Para respostas dinâmicas, verifique a disponibilidade da API Groq.)*"
+    )
+
+
 def responder_com_ia(pergunta: str) -> str:
-    """Consulta a IA da Groq com instruções pedagógicas da CyberTech ou aciona a base educativa."""
+    """Consulta a Groq primeiro; usa a base offline apenas quando falta chave ou a API falha."""
     api_key = _get_groq_api_key()
 
     if not api_key:
-        # Modo educativo contextual baseado no material oficial da CyberTech
-        return buscar_resposta_educativa(pergunta)
+        logger.warning("GROQ_API_KEY is not configured; using educational fallback.")
+        return _resposta_de_contingencia(pergunta)
 
+    from langchain_groq import ChatGroq
+
+    model_name = (os.getenv("GROQ_MODEL") or "").strip() or "llama-3.3-70b-versatile"
+    modelo = ChatGroq(
+        model=model_name,
+        api_key=api_key,
+        temperature=0.4,
+        max_retries=2,
+    )
     try:
-        from langchain_groq import ChatGroq
-
-        model_name = os.getenv("GROQ_MODEL", "llama-3.3-70b-versatile")
-        modelo = ChatGroq(
-            model=model_name,
-            api_key=api_key,
-            temperature=0.4,
-            max_retries=2,
-        )
-
         resposta = modelo.invoke([
             ("system", SYSTEM_INSTRUCTIONS),
             ("human", pergunta),
         ])
         return str(resposta.content).strip()
-    except Exception as err:
+    except GroqError as err:
         status_code = _get_error_status_code(err)
         logger.warning(
             "Groq request failed (error_type=%s, status_code=%s); using educational fallback.",
             type(err).__name__,
             status_code if status_code is not None else "unknown",
         )
-        resposta_base = buscar_resposta_educativa(pergunta)
-        return (
-            f"{resposta_base}\n\n"
-            f"*(Nota: Resposta fornecida pela base pedagógica CyberTech offline. "
-            f"Para respostas dinâmicas em tempo real, verifique a conexão com a API Groq).* "
-        )
+        return _resposta_de_contingencia(pergunta)
 
 
 @app.get("/")
