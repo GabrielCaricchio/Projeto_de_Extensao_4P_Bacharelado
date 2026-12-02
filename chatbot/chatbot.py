@@ -15,6 +15,7 @@ from groq import GroqError
 load_dotenv()
 
 logger = logging.getLogger(__name__)
+DEFAULT_GROQ_MODEL = "openai/gpt-oss-120b"
 
 app = FastAPI(
     title="CyberTech Chatbot API",
@@ -203,18 +204,17 @@ def responder_com_ia(pergunta: str) -> str:
 
     from langchain_groq import ChatGroq
 
-    model_name = (os.getenv("GROQ_MODEL") or "").strip() or "llama-3.3-70b-versatile"
+    model_name = (os.getenv("GROQ_MODEL") or "").strip() or DEFAULT_GROQ_MODEL
     modelo = ChatGroq(
         model=model_name,
         api_key=api_key,
         temperature=0.4,
+        reasoning_format="hidden",
         max_retries=2,
     )
     try:
-        resposta = modelo.invoke([
-            ("system", SYSTEM_INSTRUCTIONS),
-            ("human", pergunta),
-        ])
+        prompt = f"{SYSTEM_INSTRUCTIONS}\n\nDúvida do usuário: {pergunta}"
+        resposta = modelo.invoke([("human", prompt)])
         return str(resposta.content).strip()
     except GroqError as err:
         status_code = _get_error_status_code(err)

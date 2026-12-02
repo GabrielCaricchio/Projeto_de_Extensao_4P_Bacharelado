@@ -75,7 +75,7 @@ O **CyberTech** foi projetado para transformar o aprendizado de segurança da in
 
 1. **Front-end (`/front-end`)**: Single Page Application em Angular 22 standalone, HTML5 semântico, Vanilla CSS com glassmorphism, retícula de mira tática, Web Audio API, gerenciamento de temas e seção integrada `#chatbot`.
 2. **Back-end (`/back-end`)**: API REST em Java 21 com Spring Boot. Não serve páginas nem assets do Angular; recebe as chamadas `/api/*` encaminhadas pelo frontend e integra o chatbot.
-3. **Chatbot (`/chatbot`)**: Microsserviço Python 3.11 com FastAPI e LangChain Groq (`llama-3.3-70b-versatile`). Com `GROQ_API_KEY`, cada pergunta segue para a IA; se a API falhar, a contingência usa palavras-chave específicas com limites de palavra, ou informa que não encontrou um tópico quando a pergunta não corresponde à base offline.
+3. **Chatbot (`/chatbot`)**: Microsserviço Python 3.11 com FastAPI e LangChain Groq (`openai/gpt-oss-120b`). Com `GROQ_API_KEY`, cada pergunta segue para a IA; se a API falhar, a contingência usa palavras-chave específicas com limites de palavra, ou informa que não encontrou um tópico quando a pergunta não corresponde à base offline.
 
 ---
 
@@ -226,7 +226,7 @@ Crie um arquivo `.env` na raiz do projeto ou na pasta `chatbot/` com base nos mo
 GROQ_API_KEY=gsk_sua_chave_groq_aqui
 
 # Modelo padrão utilizado
-GROQ_MODEL=llama-3.3-70b-versatile
+GROQ_MODEL=openai/gpt-oss-120b
 
 # Porta do serviço FastAPI
 CHATBOT_PORT=8000
@@ -259,7 +259,7 @@ Configure estes **GitHub Actions secrets** no repositório antes de habilitar o 
 
 Os valores devem ser obtidos no painel da Vercel e cadastrados em **Settings > Secrets and variables > Actions**. Não coloque tokens ou IDs em arquivos versionados.
 
-O projeto da Vercel também deve possuir o projeto Git associado e `GROQ_API_KEY` configurada no ambiente Production. Sem uma chave válida, o Chatbot usa a base offline; a presença da variável, sozinha, não confirma que a chave está válida nem que o serviço Groq está acessível. `GROQ_MODEL` é opcional e, quando não definido, usa `llama-3.3-70b-versatile`. Falhas da API Groq mantêm a resposta de contingência e registram o tipo da exceção e o status HTTP, sem registrar a chave.
+O projeto da Vercel também deve possuir o projeto Git associado e `GROQ_API_KEY` configurada no ambiente Production. `GROQ_MODEL` é opcional e, quando não definido, usa `openai/gpt-oss-120b`, modelo Production disponível no plano Developer. O padrão anterior `llama-3.3-70b-versatile` foi descontinuado para planos Free/Developer em 16/08/2026 e passou a retornar erro nesses planos. Sem uma chave válida, o Chatbot usa a base offline; a presença da variável, sozinha, não confirma que a chave está válida nem que o serviço Groq está acessível. Falhas da API Groq mantêm a resposta de contingência e registram o tipo da exceção e o status HTTP, sem registrar a chave.
 
 O arquivo `vercel.json` desativa o deploy automático do Git da Vercel (`git.deploymentEnabled: false`). Assim, pushes não criam deploys duplicados: a implantação oficial é feita pelo GitHub Actions após os testes. Pull requests continuam executando somente os jobs de validação.
 
@@ -300,7 +300,7 @@ Configure o projeto da Vercel para usar o diretório raiz deste repositório. O 
 ```json
 {
   "response": "Desconfie de mensagens urgentes pedindo dinheiro ou links com 'skins grátis'. Nunca clique antes de perguntar para um adulto de confiança!",
-  "model": "llama-3.3-70b-versatile"
+  "model": "openai/gpt-oss-120b"
 }
 ```
 
