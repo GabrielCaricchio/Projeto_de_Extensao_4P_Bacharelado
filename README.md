@@ -1,5 +1,3 @@
-j
-
 # 🛡️ CyberTech — Plataforma Educacional de Cibersegurança
 
 > **Educação Digital, Cidadania e IA Responsável para Crianças e Adolescentes**
