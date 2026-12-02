@@ -907,7 +907,7 @@ export class App {
 
             const errorHtml = `
               <p style="margin: 0 0 6px; color: var(--accent-red, #FF153D);"><strong>⚠️ O serviço de IA está temporariamente indisponível.</strong></p>
-              <p style="margin: 0; font-size: 0.84rem; opacity: 0.9;">Verifique se o backend Spring Boot (porta 8080) e o Chatbot FastAPI (porta 8000) estão rodando com a chave Groq configurada. Você também pode conferir as orientações nos 11 temas didáticos da página!</p>
+              <p style="margin: 0; font-size: 0.84rem; opacity: 0.9;">Confira a disponibilidade da API do CyberBot e a configuração da Groq. Em execução local, verifique também se o backend Spring Boot (porta 8080) e o Chatbot FastAPI (porta 8000) estão ativos. Enquanto isso, consulte as orientações nos 11 temas didáticos da página.</p>
             `;
             appendMessage('bot', errorHtml);
             audio.playAlertTone();
