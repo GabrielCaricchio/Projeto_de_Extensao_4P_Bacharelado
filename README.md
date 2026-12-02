@@ -259,7 +259,7 @@ Configure estes **GitHub Actions secrets** no repositório antes de habilitar o 
 
 Os valores devem ser obtidos no painel da Vercel e cadastrados em **Settings > Secrets and variables > Actions**. Não coloque tokens ou IDs em arquivos versionados.
 
-O projeto da Vercel também deve possuir o projeto Git associado e as variáveis de ambiente necessárias para o Chatbot, especialmente `GROQ_API_KEY` e `GROQ_MODEL`, configuradas no ambiente de Production da Vercel. `GROQ_API_KEY` é opcional para o modo offline de contingência, mas habilita o modelo Groq em produção.
+O projeto da Vercel também deve possuir o projeto Git associado e `GROQ_API_KEY` configurada no ambiente Production. Sem uma chave válida, o Chatbot usa a base offline; a presença da variável, sozinha, não confirma que a chave está válida nem que o serviço Groq está acessível. `GROQ_MODEL` é opcional e, quando não definido, usa `llama-3.3-70b-versatile`. Falhas da API Groq mantêm a resposta de contingência e registram o tipo da exceção e o status HTTP, sem registrar a chave.
 
 O arquivo `vercel.json` desativa o deploy automático do Git da Vercel (`git.deploymentEnabled: false`). Assim, pushes não criam deploys duplicados: a implantação oficial é feita pelo GitHub Actions após os testes. Pull requests continuam executando somente os jobs de validação.
 

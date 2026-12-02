@@ -1,5 +1,6 @@
 import os
 import re
+import logging
 from datetime import datetime
 from pathlib import Path
 
@@ -10,6 +11,8 @@ from dotenv import load_dotenv
 
 # Carrega variáveis de ambiente do arquivo .env
 load_dotenv()
+
+logger = logging.getLogger(__name__)
 
 app = FastAPI(
     title="CyberTech Chatbot API",
@@ -136,11 +139,25 @@ def buscar_resposta_educativa(pergunta: str) -> str:
     )
 
 
+def _get_groq_api_key() -> str | None:
+    api_key = (os.getenv("GROQ_API_KEY") or "").strip()
+    if not api_key or "troque-pela-sua-chave" in api_key.lower():
+        return None
+    return api_key
+
+
+def _get_error_status_code(error: Exception) -> int | None:
+    status_code = getattr(error, "status_code", None)
+    if status_code is None:
+        status_code = getattr(getattr(error, "response", None), "status_code", None)
+    return status_code if isinstance(status_code, int) else None
+
+
 def responder_com_ia(pergunta: str) -> str:
     """Consulta a IA da Groq com instruções pedagógicas da CyberTech ou aciona a base educativa."""
-    api_key = os.getenv("GROQ_API_KEY")
+    api_key = _get_groq_api_key()
 
-    if not api_key or "troque-pela-sua-chave" in api_key.lower():
+    if not api_key:
         # Modo educativo contextual baseado no material oficial da CyberTech
         return buscar_resposta_educativa(pergunta)
 
@@ -161,7 +178,12 @@ def responder_com_ia(pergunta: str) -> str:
         ])
         return str(resposta.content).strip()
     except Exception as err:
-        # Se houver falha temporária de conexão ou chave, responde com a base educativa oficial
+        status_code = _get_error_status_code(err)
+        logger.warning(
+            "Groq request failed (error_type=%s, status_code=%s); using educational fallback.",
+            type(err).__name__,
+            status_code if status_code is not None else "unknown",
+        )
         resposta_base = buscar_resposta_educativa(pergunta)
         return (
             f"{resposta_base}\n\n"
@@ -178,7 +200,7 @@ def health_check():
         "service": "CyberTech Chatbot API",
         "timestamp": datetime.now().isoformat(),
         "knowledge_loaded": bool(CONTEUDO_TXT),
-        "groq_configured": bool(os.getenv("GROQ_API_KEY") and "troque" not in os.getenv("GROQ_API_KEY", "").lower())
+        "groq_configured": _get_groq_api_key() is not None,
     }
 
 
