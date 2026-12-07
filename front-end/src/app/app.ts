@@ -771,7 +771,7 @@ export class App {
           closeModal();
           const chatSec = document.getElementById('chatbot');
           if (chatSec) {
-            chatSec.scrollIntoView({ behavior: 'smooth' });
+            chatSec.scrollIntoView?.({ behavior: 'smooth' });
           }
           const chatInput = $('#chatInputText') as HTMLInputElement | null;
           if (chatInput) {

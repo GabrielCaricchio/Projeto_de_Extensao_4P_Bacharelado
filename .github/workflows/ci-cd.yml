@@ -9,6 +9,9 @@ on:
       - main
   workflow_dispatch:
 
+permissions:
+  contents: read
+
 concurrency:
   group: ci-${{ github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
@@ -37,8 +40,8 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
-      - name: Run unit tests (Vitest)
-        run: npm test -- --watch=false
+      - name: Run unit tests and coverage (Vitest)
+        run: npm test -- --watch=false --coverage
 
       - name: Build production bundle
         run: npm run build
@@ -98,8 +101,8 @@ jobs:
       - name: Syntax check
         run: python -m py_compile chatbot.py test_chatbot.py
 
-      - name: Run pytest suite
-        run: pytest -v
+      - name: Run pytest suite with coverage
+        run: pytest -v --cov=chatbot --cov-report=term-missing
 
       - name: Run smoke test script
         run: python test_chatbot.py
@@ -148,6 +151,20 @@ jobs:
       - name: Deploy prebuilt artifacts to Vercel
         id: deploy
         run: |
-          url=$(vercel deploy --prebuilt --prod --yes | tail -n 1 | tr -d '[:space:]')
+          set -euo pipefail
+          deploy_output="$(vercel deploy --prebuilt --prod --yes)"
+          printf '%s\n' "$deploy_output"
+          url="$(printf '%s\n' "$deploy_output" | tail -n 1 | tr -d '[:space:]')"
+          if [[ ! "$url" =~ ^https:// ]]; then
+            echo "::error::Unexpected Vercel deployment URL: $url"
+            exit 1
+          fi
           echo "url=$url" >> "$GITHUB_OUTPUT"
           echo "Deployed to Vercel: $url"
+
+      - name: Verify production health
+        run: |
+          set -euo pipefail
+          curl --fail --silent --show-error --retry 4 --retry-delay 5 https://cybertech4p.vercel.app/health
+          echo ""
+          curl --fail --silent --show-error --retry 4 --retry-delay 5 -o /dev/null https://cybertech4p.vercel.app/

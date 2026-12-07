@@ -41,12 +41,17 @@ class ChatRequest(BaseModel):
 BASE_DIR = Path(__file__).resolve().parent
 CONTEUDO_PATH = BASE_DIR / "conteudo_educativo.txt"
 
-CONTEUDO_TXT = ""
-if CONTEUDO_PATH.exists():
+
+def _carregar_conteudo_educativo(path: Path = CONTEUDO_PATH) -> str:
+    if not path.exists():
+        return ""
     try:
-        CONTEUDO_TXT = CONTEUDO_PATH.read_text(encoding="utf-8")
-    except Exception:
-        CONTEUDO_TXT = ""
+        return path.read_text(encoding="utf-8")
+    except OSError:
+        return ""
+
+
+CONTEUDO_TXT = _carregar_conteudo_educativo()
 
 SYSTEM_INSTRUCTIONS = f"""Você é o CyberBot, o assistente educativo oficial da plataforma CyberTech.
 Sua missão é ensinar e orientar crianças, adolescentes, escolas e famílias sobre segurança digital, cidadania na internet e uso ético e responsável da Inteligência Artificial.
@@ -114,6 +119,10 @@ CONHECIMENTO_OFFLINE = [
     {
         "keywords": ["engenharia social", "manipulacao", "urgencia"],
         "reply": "🎭 **Engenharia Social: A Arte do Engano**\n\nEm vez de invadir um computador com códigos difíceis, o golpista de engenharia social ataca as emoções das pessoas: usa urgência ('sua conta será bloqueada em 5 minutos!'), medo, curiosidade ou finge ser alguém conhecido.\n\n🛡️ **O antídoto da CyberTech:**\n• **Respire fundo e pause:** toda vez que uma mensagem exigir pressa ou pedir segredo absoluto, ligue o radar de desconfiança.\n• **Desconfie e verifique:** faça contato direto com a pessoa ou empresa pelo canal oficial antes de tomar qualquer atitude."
+    },
+    {
+        "keywords": ["assedio", "aliciamento", "chantagem", "pediu minhas fotos", "desconhecido", "segredo"],
+        "reply": "🚨 **Atenção: Proteção contra Assédio, Aliciamento e Chantagem Online**\n\nNenhum amigo verdadeiro ou pessoa confiável pede fotos íntimas, informações privadas ou exige que você mantenha conversas em segredo dos seus pais.\n\n🛡️ **Como agir imediatamente:**\n1. **Recuse e interrompa:** não envie fotos, vídeos nem dados pessoais.\n2. **Guarde provas:** faça capturas de tela (prints) das mensagens e do perfil.\n3. **Bloqueie e denuncie** o usuário na plataforma ou jogo.\n4. **Conte a um adulto de confiança:** fale com seus pais, responsáveis ou professores.\n\n❤️ **A culpa NUNCA é sua.** Você também pode buscar apoio gratuito e sigiloso no Helpline da SaferNet (helpline.br) ou ligar para o **Disque 100**."
     }
 ]
 
