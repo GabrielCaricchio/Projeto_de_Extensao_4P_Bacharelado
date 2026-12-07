@@ -41,15 +41,6 @@
   --tr-cinematic: 0.75s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
-/* Modo DEFCON 1 // Alerta Máximo (Sobrescrita Global) */
-body.theme-red {
-  --primary-accent: var(--accent-red);
-  --primary-glow: rgba(255, 21, 61, 0.55);
-  --primary-rgb: var(--accent-red-rgb);
-  --border-cyan: rgba(255, 21, 61, 0.35);
-  --border-cyan-bright: rgba(255, 21, 61, 0.8);
-}
-
 /* Reset Global */
 *, *::before, *::after {
   box-sizing: border-box;
@@ -254,58 +245,6 @@ body {
 .hud-pill-btn:hover {
   background: rgba(var(--primary-rgb), 0.15);
   border-color: var(--primary-accent);
-}
-
-.defcon-toggle-container {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  padding-left: 8px;
-  border-left: 1px solid rgba(255, 255, 255, 0.12);
-}
-
-.defcon-label {
-  font-family: var(--font-mono);
-  font-size: 0.68rem;
-  color: var(--text-muted);
-  letter-spacing: 0.05em;
-}
-
-.defcon-btn {
-  background: transparent;
-  border: 1px solid transparent;
-  color: var(--text-muted);
-  font-family: var(--font-mono);
-  font-size: 0.7rem;
-  font-weight: 600;
-  padding: 4px 10px;
-  border-radius: 999px;
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  cursor: pointer;
-  transition: all var(--tr-fast);
-}
-
-.indicator-dot {
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  display: inline-block;
-}
-.cyan-dot { background: var(--accent-cyan); box-shadow: 0 0 6px var(--accent-cyan); }
-.red-dot { background: var(--accent-red); box-shadow: 0 0 6px var(--accent-red); }
-
-.defcon-btn.active-cyan {
-  background: rgba(0, 229, 255, 0.12);
-  border-color: var(--accent-cyan);
-  color: var(--accent-cyan);
-}
-.defcon-btn.active-red {
-  background: rgba(255, 21, 61, 0.22);
-  border-color: var(--accent-red);
-  color: var(--accent-red);
-  box-shadow: 0 0 12px rgba(255, 21, 61, 0.4);
 }
 
 /* ==========================================================================
@@ -3062,13 +3001,6 @@ body.modal-open .tactical-hud-controls { opacity: 0; pointer-events: none; }
     radial-gradient(50% 45% at 90% 90%, rgba(var(--scene-rgb), 0.08), transparent 70%),
     linear-gradient(180deg, rgba(5, 7, 11, 0.5), rgba(5, 7, 11, 0.86));
 }
-body.theme-red .ambient-fog { --scene-rgb: 255, 21, 61; }
-body.theme-red .vignette-overlay { animation: alertBreath 2.4s ease-in-out infinite; }
-@keyframes alertBreath {
-  0%, 100% { box-shadow: inset 0 0 120px rgba(255, 21, 61, 0.08); }
-  50% { box-shadow: inset 0 0 220px rgba(255, 21, 61, 0.22); }
-}
-
 
 /* ---------- Dock de controles (áudio + modo): agora no canto inferior, sem cobrir conteúdo ---------- */
 .tactical-hud-controls {
@@ -3083,14 +3015,6 @@ body.theme-red .vignette-overlay { animation: alertBreath 2.4s ease-in-out infin
 .hud-pill-btn.is-on { border-color: var(--accent-green); }
 .hud-pill-btn.is-on strong { color: var(--accent-green); }
 .hud-label strong { color: var(--text-muted); }
-.defcon-btn { padding: 7px 12px; min-height: 36px; }
-@media (max-width: 640px) {
-  .tactical-hud-controls { left: 10px; bottom: 10px; padding: 4px 6px; gap: 4px; }
-  .hud-label, .defcon-label, .defcon-text { display: none; }
-  .hud-pill-btn, .defcon-btn { padding: 0; width: 40px; height: 40px; justify-content: center; }
-  .defcon-toggle-container { padding-left: 4px; gap: 4px; }
-  .indicator-dot { width: 10px; height: 10px; }
-}
 
 /* ---------- Botões: ondulação, brilho e ímã ---------- */
 .btn { position: relative; overflow: hidden; }
