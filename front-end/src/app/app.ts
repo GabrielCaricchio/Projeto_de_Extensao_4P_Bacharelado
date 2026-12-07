@@ -111,32 +111,8 @@ export class App {
     };
 
     const initHudControls = () => {
-      const cyanBtn = $('#modeCyanBtn');
-      const redBtn = $('#modeRedBtn');
       const audioBtn = $('#audioToggleBtn');
       const audioText = $('#audioStatusText');
-
-      if (cyanBtn) {
-        listen(cyanBtn, 'click', () => {
-          theme.setTheme('cyan');
-          Loop.targetMix = 0;
-          cyanBtn.classList.add('active-cyan');
-          cyanBtn.setAttribute('aria-pressed', 'true');
-          redBtn?.classList.remove('active-red');
-          redBtn?.setAttribute('aria-pressed', 'false');
-        });
-      }
-
-      if (redBtn) {
-        listen(redBtn, 'click', () => {
-          theme.setTheme('red');
-          Loop.targetMix = 1;
-          redBtn.classList.add('active-red');
-          redBtn.setAttribute('aria-pressed', 'true');
-          cyanBtn?.classList.remove('active-cyan');
-          cyanBtn?.setAttribute('aria-pressed', 'false');
-        });
-      }
 
       if (audioBtn) {
         listen(audioBtn, 'click', () => {
