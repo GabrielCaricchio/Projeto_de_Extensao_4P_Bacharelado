@@ -4,6 +4,7 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { vi } from 'vitest';
 import { App } from './app';
 import { QUIZ_QUESTIONS, TOPICS_DATA } from './core/topics-data';
+import { FONT_SCALE_LEVELS, FONT_SCALE_STORAGE_KEY } from './services/font-size.service';
 
 describe('App', () => {
   let fixture: ComponentFixture<App>;
@@ -16,6 +17,8 @@ describe('App', () => {
     HTMLCanvasElement.prototype.getContext = vi.fn(() => null) as unknown as typeof HTMLCanvasElement.prototype.getContext;
 
     document.body.classList.remove('modal-open', 'menu-open', 'theme-cyan', 'theme-red');
+    localStorage.removeItem(FONT_SCALE_STORAGE_KEY);
+    document.documentElement.style.removeProperty('--font-scale');
 
     await TestBed.configureTestingModule({
       imports: [App],
@@ -214,6 +217,33 @@ describe('App', () => {
     document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
     expect(mobileDrawer.classList.contains('open')).toBe(false);
     expect(mobileToggle.getAttribute('aria-expanded')).toBe('false');
+  });
+
+  it('adjusts font size with A-/A+, disables buttons at the limits and restores the default', () => {
+    const dec = compiled.querySelector<HTMLButtonElement>('#fontDecreaseBtn')!;
+    const inc = compiled.querySelector<HTMLButtonElement>('#fontIncreaseBtn')!;
+    const reset = compiled.querySelector<HTMLButtonElement>('#fontResetBtn')!;
+    const value = compiled.querySelector('#fontSizeValue')!;
+    const rootScale = () => document.documentElement.style.getPropertyValue('--font-scale');
+
+    expect(value.textContent).toBe('100%');
+
+    inc.click();
+    expect(value.textContent).toBe('113%');
+    expect(rootScale()).toBe('1.125');
+
+    for (let i = 0; i < FONT_SCALE_LEVELS.length; i++) inc.click();
+    expect(inc.disabled).toBe(true);
+    expect(rootScale()).toBe(String(FONT_SCALE_LEVELS[FONT_SCALE_LEVELS.length - 1]));
+
+    reset.click();
+    expect(value.textContent).toBe('100%');
+    expect(inc.disabled).toBe(false);
+    expect(dec.disabled).toBe(false);
+
+    for (let i = 0; i < FONT_SCALE_LEVELS.length; i++) dec.click();
+    expect(dec.disabled).toBe(true);
+    expect(rootScale()).toBe(String(FONT_SCALE_LEVELS[0]));
   });
 
   it('submits chatbot messages safely, formats replies, handles chips and HTTP errors', () => {

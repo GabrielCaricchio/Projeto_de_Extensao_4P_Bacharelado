@@ -2,6 +2,7 @@ import { Component, DestroyRef, afterNextRender, inject } from '@angular/core';
 import { TacticalAudioService } from './services/tactical-audio.service';
 import { ThemeService, CyberTheme } from './services/theme.service';
 import { ChatService } from './services/chat.service';
+import { FontSizeService } from './services/font-size.service';
 import {
   Loop,
   WorldScene,
@@ -35,6 +36,7 @@ export class App {
   private readonly audio = inject(TacticalAudioService);
   private readonly theme = inject(ThemeService);
   private readonly chat = inject(ChatService);
+  private readonly fontSize = inject(FontSizeService);
   private readonly destroyRef = inject(DestroyRef);
 
   constructor() {
@@ -123,6 +125,31 @@ export class App {
           if (audioText) audioText.textContent = isEnabled ? 'ON' : 'OFF';
         });
       }
+
+      // Tamanho da fonte (A− / A+ / restaurar)
+      const fontDec = $('#fontDecreaseBtn') as HTMLButtonElement | null;
+      const fontInc = $('#fontIncreaseBtn') as HTMLButtonElement | null;
+      const fontReset = $('#fontResetBtn') as HTMLButtonElement | null;
+      const fontValue = $('#fontSizeValue');
+      const fontSvc = this.fontSize;
+
+      const syncFontUi = () => {
+        const pct = fontSvc.percent();
+        if (fontValue) fontValue.textContent = `${pct}%`;
+        if (fontDec) fontDec.disabled = !fontSvc.canDecrease();
+        if (fontInc) fontInc.disabled = !fontSvc.canIncrease();
+        if (fontReset) fontReset.setAttribute('aria-label', `Restaurar tamanho padrão da fonte (atual: ${pct}%)`);
+      };
+      const changeFont = (action: () => void) => {
+        action();
+        syncFontUi();
+        Scroll.refresh();
+        audio.playTone(780, 0.04, 'sine', 0.03);
+      };
+      if (fontDec) listen(fontDec, 'click', () => changeFont(() => fontSvc.decrease()));
+      if (fontInc) listen(fontInc, 'click', () => changeFont(() => fontSvc.increase()));
+      if (fontReset) listen(fontReset, 'click', () => changeFont(() => fontSvc.reset()));
+      syncFontUi();
 
       // Menu Móvel
       const toggle = $('#mobileToggle');
