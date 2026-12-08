@@ -27,7 +27,20 @@
       </svg>
       <span class="hud-label">ÁUDIO <strong id="audioStatusText">OFF</strong></span>
     </button>
-  </div>  
+
+    <div class="font-size-controls" role="group" aria-label="Tamanho da fonte">
+      <button class="hud-pill-btn font-btn" id="fontDecreaseBtn" type="button" aria-label="Diminuir tamanho da fonte" title="Diminuir fonte">
+        <span aria-hidden="true"><span class="font-a-small">A</span>−</span>
+      </button>
+      <button class="hud-pill-btn font-btn font-btn-value" id="fontResetBtn" type="button" aria-label="Restaurar tamanho padrão da fonte (atual: 100%)" title="Restaurar tamanho padrão">
+        <span id="fontSizeValue" aria-live="polite">100%</span>
+      </button>
+      <button class="hud-pill-btn font-btn" id="fontIncreaseBtn" type="button" aria-label="Aumentar tamanho da fonte" title="Aumentar fonte">
+        <span aria-hidden="true"><span class="font-a-big">A</span>+</span>
+      </button>
+    </div>
+  </div>
+
   <!-- Floating Main Navigation Header -->
   <header class="main-header" id="mainHeader">
     <div class="header-inner">

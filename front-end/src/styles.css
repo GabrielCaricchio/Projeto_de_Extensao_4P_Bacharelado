@@ -50,7 +50,8 @@
 
 html {
   scroll-behavior: smooth;
-  font-size: 16px;
+  /* Escala de fonte controlada pelo usuário (FontSizeService): 100% = tamanho padrão do navegador */
+  font-size: calc(100% * var(--font-scale, 1));
   background-color: var(--bg-deep-black);
   color: var(--text-main);
   text-rendering: optimizeLegibility;
@@ -3885,4 +3886,23 @@ main *, main *::before, main *::after { backdrop-filter: none !important; -webki
   .quiz-card { padding: 22px 18px; }
   .topic-modal-header { padding: 16px 20px; }
   .topic-modal-body { padding: 20px 16px; }
+}
+
+/* ---------- Controle de tamanho da fonte (A− / 100% / A+) ---------- */
+.font-size-controls {
+  display: flex; align-items: center; gap: 4px;
+  padding-left: 8px; border-left: 1px solid rgba(255, 255, 255, 0.14);
+}
+.font-btn { min-width: 36px; justify-content: center; font-weight: 700; }
+.font-btn.font-btn-value { min-width: 52px; }
+.font-btn[disabled] { opacity: 0.35; }
+.font-btn[disabled], .font-btn[disabled]:hover { cursor: not-allowed !important; background: rgba(255, 255, 255, 0.05); border-color: rgba(255, 255, 255, 0.12); }
+.font-size-controls .font-a-small { font-size: 0.72em; }
+.font-size-controls .font-a-big { font-size: 1.05em; }
+
+@media (max-width: 480px) {
+  .tactical-hud-controls { left: 8px; bottom: 8px; gap: 6px; }
+  .font-size-controls { padding-left: 6px; }
+  .font-btn { min-width: 32px; padding: 7px 8px; }
+  .font-btn.font-btn-value { min-width: 46px; }
 }
