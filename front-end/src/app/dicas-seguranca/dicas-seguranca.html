@@ -1,0 +1,58 @@
+
+<section class="dicas-container">
+
+  <div class="cabecalho">
+    <span class="subtitulo">CYBERTECH // EDUCAÇÃO DIGITAL</span>
+
+    <h2>Dicas de Segurança Digital</h2>
+
+    <p>
+      Pequenas atitudes fazem uma grande diferença
+      na proteção do seu mundo digital.
+    </p>
+  </div>
+
+  <div class="filtros">
+    @for (categoria of categorias; track categoria) {
+      <button
+        [class.ativo]="categoriaSelecionada === categoria"
+        (click)="selecionarCategoria(categoria)">
+        {{ categoria }}
+      </button>
+    }
+  </div>
+
+  <div class="dicas-grid">
+    @for (dica of dicasFiltradas; track dica.titulo) {
+
+      <article class="dica-card">
+
+        <div class="icone">{{ dica.icone }}</div>
+
+        <span class="categoria">{{ dica.categoria }}</span>
+
+        <h3>{{ dica.titulo }}</h3>
+
+        <p>{{ dica.descricao }}</p>
+
+        <div class="recomendacao">
+          <strong>💡 Como se proteger:</strong>
+          <p>{{ dica.recomendacao }}</p>
+        </div>
+
+      </article>
+
+    } @empty {
+      <p>Nenhuma dica encontrada.</p>
+    }
+  </div>
+
+  <div class="mensagem-final">
+    <span>🛡️</span>
+    <p>
+      Sua segurança começa com informação.
+      Navegue com consciência!
+    </p>
+  </div>
+
+</section>

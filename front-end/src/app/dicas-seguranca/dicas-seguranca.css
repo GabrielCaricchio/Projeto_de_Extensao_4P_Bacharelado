@@ -1,0 +1,132 @@
+
+.dicas-container {
+  padding: 35px 20px;
+  color: #e5e7eb;
+  font-family: inherit;
+}
+
+.cabecalho {
+  text-align: center;
+  margin-bottom: 30px;
+}
+
+.subtitulo {
+  color: #00f5a0;
+  font-size: 12px;
+  letter-spacing: 3px;
+}
+
+.cabecalho h2 {
+  color: #00f5a0;
+  font-size: 30px;
+  margin: 12px 0;
+}
+
+.cabecalho p {
+  color: #a1a1aa;
+}
+
+.filtros {
+  display: flex;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-bottom: 30px;
+}
+
+.filtros button {
+  background: #151b2b;
+  color: #d1d5db;
+  border: 1px solid #263449;
+  padding: 10px 16px;
+  border-radius: 20px;
+  cursor: pointer;
+  transition: 0.3s;
+}
+
+.filtros button:hover,
+.filtros button.ativo {
+  background: #00f5a0;
+  color: #07111d;
+  border-color: #00f5a0;
+}
+
+.dicas-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+  gap: 20px;
+}
+
+.dica-card {
+  background: #111827;
+  border: 1px solid #263449;
+  border-radius: 14px;
+  padding: 22px;
+  transition: transform 0.3s, border-color 0.3s;
+}
+
+.dica-card:hover {
+  transform: translateY(-5px);
+  border-color: #00f5a0;
+}
+
+.icone {
+  font-size: 32px;
+  margin-bottom: 15px;
+}
+
+.categoria {
+  color: #00f5a0;
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 1px;
+}
+
+.dica-card h3 {
+  color: #ffffff;
+  margin: 12px 0;
+}
+
+.dica-card p {
+  color: #a1a1aa;
+  line-height: 1.6;
+}
+
+.recomendacao {
+  margin-top: 18px;
+  padding: 14px;
+  background: #0b2530;
+  border-left: 3px solid #00f5a0;
+  border-radius: 5px;
+}
+
+.recomendacao strong {
+  color: #00f5a0;
+}
+
+.recomendacao p {
+  margin-bottom: 0;
+}
+
+.mensagem-final {
+  margin-top: 30px;
+  padding: 18px;
+  text-align: center;
+  background: #102b2b;
+  border-radius: 10px;
+  color: #00f5a0;
+}
+
+.mensagem-final span {
+  font-size: 28px;
+}
+
+@media (max-width: 600px) {
+  .cabecalho h2 {
+    font-size: 23px;
+  }
+
+  .dicas-container {
+    padding: 25px 12px;
+  }
+}
