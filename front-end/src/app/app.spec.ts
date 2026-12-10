@@ -5,6 +5,7 @@ import { vi } from 'vitest';
 import { App } from './app';
 import { QUIZ_QUESTIONS, TOPICS_DATA } from './core/topics-data';
 import { FONT_SCALE_LEVELS, FONT_SCALE_STORAGE_KEY } from './services/font-size.service';
+import { CYBER_APPEARANCE_STORAGE_KEY, CYBER_STATIC_STORAGE_KEY } from './services/theme.service';
 import { HELP_CHANNELS } from './core/shared-content';
 
 describe('App (Dual Experience: Mode Selector, Cybernetic & Simple)', () => {
@@ -35,9 +36,15 @@ describe('App (Dual Experience: Mode Selector, Cybernetic & Simple)', () => {
       'theme-cyan',
       'theme-red',
       'cyber-mode-active',
-      'simple-mode-active'
+      'simple-mode-active',
+      'cyber-light-theme',
+      'cyber-static-mode'
     );
+    document.body.removeAttribute('data-cyber-appearance');
+    document.body.removeAttribute('data-cyber-static');
     localStorage.removeItem(FONT_SCALE_STORAGE_KEY);
+    localStorage.removeItem(CYBER_APPEARANCE_STORAGE_KEY);
+    localStorage.removeItem(CYBER_STATIC_STORAGE_KEY);
     localStorage.removeItem('cybertech-simple-prefs');
     document.documentElement.style.removeProperty('--font-scale');
 
@@ -351,5 +358,54 @@ describe('App (Dual Experience: Mode Selector, Cybernetic & Simple)', () => {
     cyberBackBtn!.click();
     fixture.detectChanges();
     expect(compiled.querySelector('#modeLockScreen')).toBeTruthy();
+  });
+
+  it('toggles white cybernetic theme and live static mode from HUD dock, removes Groq status line, and keeps Simple Mode isolated', () => {
+    enterCyberneticMode();
+
+    const headerText = compiled.querySelector('.chatbot-hud-header')?.textContent || '';
+    expect(headerText).toContain('CyberBot Educativo');
+    expect(headerText).not.toContain('Pronto para responder');
+    expect(headerText).not.toContain('Groq IA');
+
+    const heroWords = compiled.querySelectorAll('#heroTitle .ht-accent .ht-word');
+    expect(heroWords.length).toBe(7);
+
+    const appearanceBtn = compiled.querySelector<HTMLButtonElement>('#appearanceToggleBtn')!;
+    const appearanceText = compiled.querySelector('#appearanceStatusText')!;
+    const staticBtn = compiled.querySelector<HTMLButtonElement>('#staticModeToggleBtn')!;
+    const staticText = compiled.querySelector('#staticStatusText')!;
+
+    expect(appearanceBtn).toBeTruthy();
+    expect(staticBtn).toBeTruthy();
+    expect(appearanceText.textContent?.trim()).toBe('ESCURO');
+    expect(staticText.textContent?.trim()).toBe('OFF');
+    expect(document.body.classList.contains('cyber-light-theme')).toBe(false);
+    expect(document.body.classList.contains('cyber-static-mode')).toBe(false);
+
+    appearanceBtn.click();
+    fixture.detectChanges();
+    expect(appearanceText.textContent?.trim()).toBe('CLARO');
+    expect(appearanceBtn.getAttribute('aria-pressed')).toBe('true');
+    expect(document.body.classList.contains('cyber-light-theme')).toBe(true);
+    expect(localStorage.getItem(CYBER_APPEARANCE_STORAGE_KEY)).toBe('light');
+
+    staticBtn.click();
+    fixture.detectChanges();
+    expect(staticText.textContent?.trim()).toBe('ON');
+    expect(staticBtn.getAttribute('aria-pressed')).toBe('true');
+    expect(document.body.classList.contains('cyber-static-mode')).toBe(true);
+    expect(localStorage.getItem(CYBER_STATIC_STORAGE_KEY)).toBe('true');
+
+    // Retornar à tela de seleção remove as classes cibernéticas do body
+    compiled.querySelector<HTMLButtonElement>('#cyberBackToLockBtn')!.click();
+    fixture.detectChanges();
+    expect(document.body.classList.contains('cyber-light-theme')).toBe(false);
+    expect(document.body.classList.contains('cyber-static-mode')).toBe(false);
+
+    // Entrar no Modo Simples não ativa cyber-light-theme nem cyber-static-mode
+    enterSimpleMode();
+    expect(document.body.classList.contains('cyber-light-theme')).toBe(false);
+    expect(document.body.classList.contains('cyber-static-mode')).toBe(false);
   });
 });

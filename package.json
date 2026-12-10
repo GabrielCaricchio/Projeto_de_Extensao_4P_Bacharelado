@@ -15,7 +15,9 @@
     "build": "npm --workspace=front-end run build",
     "start": "node scripts/local-server.mjs",
     "lint": "node --check scripts/local-server.mjs && node --check lib/cyberbot.mjs && node --check api/chat.mjs && node --check api/health.mjs && npx tsc -p front-end/tsconfig.app.json --noEmit",
-    "test": "npm --workspace=front-end test -- --watch=false"
+    "test:unit": "node --test lib/cyberbot.test.mjs && npm --workspace=front-end test -- --watch=false",
+    "test:integration": "node --test tests/integration/api.integration.test.mjs",
+    "test": "npm run test:unit && npm run test:integration"
   },
   "dependencies": {
     "dotenv": "^16.4.7"

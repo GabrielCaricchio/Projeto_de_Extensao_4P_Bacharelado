@@ -17,8 +17,30 @@
   <div class="scanline-overlay"></div>
   <div class="vignette-overlay"></div>
 
-  <!-- HUD Tactical Controls (Audio SFX & Alert Tone Switcher) -->
-  <div class="tactical-hud-controls" id="tacticalHud" role="group" aria-label="Controles de áudio e modo de monitoramento">
+  <!-- HUD Tactical Controls (Tema Claro/Escuro, Estático, Áudio & Fonte) -->
+  <div class="tactical-hud-controls" id="tacticalHud" role="group" aria-label="Controles de tema, movimento estático, áudio e fonte">
+    <button class="hud-pill-btn hud-appearance-btn" id="appearanceToggleBtn" type="button" aria-pressed="false" aria-label="Alternar para tema claro (atual: tema escuro)" title="Alternar entre tema escuro e tema claro">
+      <svg class="hud-icon icon-sun" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+        <circle cx="10" cy="10" r="3.4" stroke="currentColor" stroke-width="1.7"/>
+        <path d="M10 2.2v1.8M10 16v1.8M2.2 10H4M16 10h1.8M4.5 4.5l1.3 1.3M14.2 14.2l1.3 1.3M15.5 4.5l-1.3 1.3M5.8 14.2l-1.3 1.3" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>
+      </svg>
+      <svg class="hud-icon icon-moon" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+        <path d="M15.8 12.6A6.5 6.5 0 0 1 7.4 4.2a6.6 6.6 0 1 0 8.4 8.4Z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/>
+      </svg>
+      <span class="hud-label">TEMA <strong id="appearanceStatusText">ESCURO</strong></span>
+    </button>
+
+    <button class="hud-pill-btn hud-static-btn" id="staticModeToggleBtn" type="button" aria-pressed="false" aria-label="Ativar modo estático sem animações (desligado)" title="Pausar animações e deixar o site estático para maior conforto visual">
+      <svg class="hud-icon icon-pause" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+        <rect x="5" y="4" width="3.5" height="12" rx="1" fill="currentColor"/>
+        <rect x="11.5" y="4" width="3.5" height="12" rx="1" fill="currentColor"/>
+      </svg>
+      <svg class="hud-icon icon-play" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+        <path d="M6 4.4L15.5 10 6 15.6V4.4Z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/>
+      </svg>
+      <span class="hud-label">ESTÁTICO <strong id="staticStatusText">OFF</strong></span>
+    </button>
+
     <button class="hud-pill-btn" id="audioToggleBtn" type="button" aria-pressed="false" aria-label="Ativar efeitos sonoros (desligado)" title="Efeitos sonoros opcionais (começam desligados)">
       <svg class="hud-icon" viewBox="0 0 20 20" fill="none" aria-hidden="true">
         <path d="M3 8v4h3l4 3.5v-11L6 8H3Z" fill="currentColor"/>
@@ -638,7 +660,7 @@
             <span class="topic-didactic-tag">04 // SAIBA AGIR</span>
             <h4 class="topic-didactic-heading">E se Acontecer Comigo ou com um Amigo?</h4>
             <ul class="topic-list-items" id="topicModalSaibaAgirList"></ul>
-            <div class="topic-highlight-concept" style="color: #C084FC;" id="topicModalAcolhimento"></div>
+            <div class="topic-highlight-concept topic-acolhimento-box" id="topicModalAcolhimento"></div>
           </div>
 
           <!-- 05 REVISE -->
@@ -707,7 +729,6 @@
                   <strong class="agent-name">CyberBot Educativo</strong>
                   <span class="agent-badge">IA CYBERTECH</span>
                 </div>
-                <span class="agent-status-desc">Pronto para responder • Base: Conteúdos Educativos & Groq IA</span>
               </div>
             </div>
           </div>
@@ -894,8 +915,8 @@
 
           <div class="quiz-completed-box" id="quizCompletedBox" style="display: none;">
             <div class="quiz-completed-badge" id="quizCompletedIcon" aria-hidden="true">
-              <svg viewBox="0 0 48 48" fill="none" style="width: 52px; height: 52px; display: block; margin: 0 auto; color: #00E5FF;">
-                <path d="M24 4L9 10.5V22c0 10 6.3 18 15 21 8.7-3 15-11 15-21V10.5L24 4Z" stroke="currentColor" stroke-width="2.6" stroke-linejoin="round" fill="rgba(0,229,255,0.1)"/>
+              <svg class="quiz-completed-svg" viewBox="0 0 48 48" fill="none">
+                <path d="M24 4L9 10.5V22c0 10 6.3 18 15 21 8.7-3 15-11 15-21V10.5L24 4Z" stroke="currentColor" stroke-width="2.6" stroke-linejoin="round" fill="currentColor" fill-opacity="0.1"/>
                 <path d="M17.5 24.2l4.5 4.5 8.8-9" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>
               </svg>
             </div>

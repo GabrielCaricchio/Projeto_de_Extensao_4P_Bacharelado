@@ -75,19 +75,61 @@ export const quad = (p0: [number, number], c: [number, number], p2: [number, num
 };
 
 export const CYAN: [number, number, number] = [0, 229, 255];
+export const LIGHT_BLUE: [number, number, number] = [8, 102, 214];
 export const RED: [number, number, number] = [255, 21, 61];
-export const accent = (mix: number): [number, number, number] => [
-  Math.round(lerp(CYAN[0], RED[0], mix)),
-  Math.round(lerp(CYAN[1], RED[1], mix)),
-  Math.round(lerp(CYAN[2], RED[2], mix))
-];
+export const LIGHT_RED: [number, number, number] = [220, 38, 38];
+export const accent = (mix: number): [number, number, number] => {
+  const base = env.light ? LIGHT_BLUE : CYAN;
+  const alert = env.light ? LIGHT_RED : RED;
+  return [
+    Math.round(lerp(base[0], alert[0], mix)),
+    Math.round(lerp(base[1], alert[1], mix)),
+    Math.round(lerp(base[2], alert[2], mix))
+  ];
+};
 export const rgba = (c: [number, number, number], a: number) => `rgba(${c[0]},${c[1]},${c[2]},${a})`;
 
 export const env = {
   reduced: false,
+  staticMode: false,
+  light: false,
   fine: true,
   mobile: false
 };
+
+export const isMotionDisabled = (): boolean => env.reduced || env.staticMode;
+
+interface ManagedCanvasEntry {
+  c: CanvasWrapper;
+  draw: (dt: number, t: number, still: boolean) => void;
+  opts: { alwaysAnimate?: boolean; margin?: string; staticTime?: number };
+  task: LoopTask;
+  gateVisible: boolean;
+}
+
+const managedCanvases = new Set<ManagedCanvasEntry>();
+
+export function redrawManagedCanvases(): void {
+  managedCanvases.forEach((entry) => {
+    if (!entry.c.ctx) return;
+    entry.draw(0, entry.opts.staticTime ?? 6, isMotionDisabled());
+  });
+}
+
+export function setEngineStaticMode(enabled: boolean): void {
+  env.staticMode = enabled;
+  const disabled = isMotionDisabled();
+  managedCanvases.forEach((entry) => {
+    if (!entry.c.ctx) return;
+    if (disabled && !entry.opts.alwaysAnimate) {
+      entry.task.active = false;
+      entry.draw(0, entry.opts.staticTime ?? 6, true);
+    } else {
+      entry.task.active = entry.gateVisible;
+      if (entry.task.active) Loop.wake();
+    }
+  });
+}
 
 if (typeof window !== 'undefined' && typeof window.matchMedia === 'function') {
   const mqReduced = window.matchMedia('(prefers-reduced-motion: reduce)');
@@ -96,7 +138,10 @@ if (typeof window !== 'undefined' && typeof window.matchMedia === 'function') {
   env.reduced = mqReduced.matches;
   env.fine = mqFine.matches;
   env.mobile = mqMobile.matches;
-  mqReduced.addEventListener?.('change', (e) => { env.reduced = e.matches; });
+  mqReduced.addEventListener?.('change', (e) => {
+    env.reduced = e.matches;
+    setEngineStaticMode(env.staticMode);
+  });
   mqMobile.addEventListener?.('change', (e) => { env.mobile = e.matches; });
 }
 
@@ -173,21 +218,24 @@ export class AnimationLoop {
       this.raf = 0;
     }
     this.tasks.clear();
+    managedCanvases.clear();
   }
 }
 
 export const Loop = new AnimationLoop();
 
-export function gate(el: HTMLElement, task: LoopTask, margin?: string): void {
+export function gate(el: HTMLElement, task: LoopTask, margin?: string, onVisibility?: (visible: boolean) => void): void {
   if (typeof window === 'undefined' || !('IntersectionObserver' in window)) {
-    task.active = true;
+    onVisibility?.(true);
+    task.active = !isMotionDisabled();
     return;
   }
   task.active = false;
   const io = new IntersectionObserver((entries) => {
     entries.forEach((en) => {
-      task.active = en.isIntersecting;
-      if (en.isIntersecting) Loop.wake();
+      onVisibility?.(en.isIntersecting);
+      task.active = en.isIntersecting && !isMotionDisabled();
+      if (task.active) Loop.wake();
     });
   }, { rootMargin: margin || '120px 0px' });
   io.observe(el);
@@ -239,23 +287,39 @@ export function animateCanvas(
   opts?: { alwaysAnimate?: boolean; margin?: string; staticTime?: number }
 ): LoopTask | null {
   if (!c || !c.ctx) return null;
-  opts = opts || {};
+  const resolvedOpts = opts || {};
   const prev = c.onResize;
-  if (env.reduced && !opts.alwaysAnimate) {
-    const still = () => {
-      if (prev) prev();
-      draw(0, opts?.staticTime || 6, true);
-    };
-    c.onResize = still;
-    still();
-    return null;
-  }
-  const task = Loop.add((dt, t) => draw(dt, t, false));
+  const disabled = isMotionDisabled() && !resolvedOpts.alwaysAnimate;
+  const task = Loop.add((dt, t) => draw(dt, t, false), { active: !disabled });
+  const entry: ManagedCanvasEntry = {
+    c,
+    draw,
+    opts: resolvedOpts,
+    task,
+    gateVisible: true
+  };
+  managedCanvases.add(entry);
+
   c.onResize = () => {
     if (prev) prev();
-    if (!task.active) draw(0, performance.now() / 1000, false);
+    const stillNow = isMotionDisabled() && !resolvedOpts.alwaysAnimate;
+    if (stillNow) {
+      draw(0, resolvedOpts.staticTime ?? 6, true);
+    } else if (!task.active) {
+      draw(0, performance.now() / 1000, false);
+    }
   };
-  gate(c.canvas, task, opts.margin);
+
+  if (disabled) {
+    draw(0, resolvedOpts.staticTime ?? 6, true);
+  }
+
+  gate(c.canvas, task, resolvedOpts.margin, (visible) => {
+    entry.gateVisible = visible;
+    if (isMotionDisabled() && !resolvedOpts.alwaysAnimate) {
+      task.active = false;
+    }
+  });
   return task;
 }
 
@@ -276,9 +340,10 @@ export function glowSprite(name: string, rgb: string): HTMLCanvasElement {
   return (GLOW[name] = c);
 }
 
-export function glow(ctx: CanvasRenderingContext2D, name: 'cyan' | 'red' | 'green' | 'white' | 'amber', x: number, y: number, r: number, a: number): void {
+export function glow(ctx: CanvasRenderingContext2D, name: 'cyan' | 'cobalt' | 'red' | 'green' | 'white' | 'amber', x: number, y: number, r: number, a: number): void {
   const rgbMap: Record<string, string> = {
     cyan: '0,229,255',
+    cobalt: '2,132,199',
     red: '255,21,61',
     green: '0,255,136',
     white: '255,255,255',
@@ -291,7 +356,7 @@ export function glow(ctx: CanvasRenderingContext2D, name: 'cyan' | 'red' | 'gree
 }
 
 export function glowAccent(ctx: CanvasRenderingContext2D, mix: number, x: number, y: number, r: number, a: number): void {
-  if (mix < 0.99) glow(ctx, 'cyan', x, y, r, a * (1 - mix));
+  if (mix < 0.99) glow(ctx, env.light ? 'cobalt' : 'cyan', x, y, r, a * (1 - mix));
   if (mix > 0.01) glow(ctx, 'red', x, y, r, a * mix);
 }
 
@@ -512,7 +577,7 @@ export class WorldScene {
 
   project(lon: number, lat: number, k?: number): [number, number] {
     const v = this.view;
-    const par = this.mode === 'hero' && !env.reduced ? k || 0 : 0;
+    const par = this.mode === 'hero' && !isMotionDisabled() ? k || 0 : 0;
     return [
       v.x + this.pan + ((lon + 180) / 360) * v.w + pointer.sx * par * 16,
       v.y + ((LAT_MAX - lat) / (LAT_MAX - LAT_MIN)) * v.h + pointer.sy * par * 10
@@ -620,7 +685,7 @@ export class WorldScene {
     const gridA = easeOut((it - 0.05) / 0.8);
     if (gridA > 0) {
       ctx.lineWidth = 1;
-      ctx.strokeStyle = rgba(col, 0.055 * gridA);
+      ctx.strokeStyle = rgba(col, (env.light ? 0.065 : 0.055) * gridA);
       ctx.beginPath();
       for (let lon = -180; lon <= 180; lon += 30) {
         const a = this.project(lon, LAT_MAX, 0.3);
@@ -641,9 +706,9 @@ export class WorldScene {
     const dots = this.dots, counts = this.counts, bk = this.buckets;
     counts.fill(0);
     const revealU = easeOut((it - 0.2) / 1.7) * 1.35 - 0.1;
-    if (this.mode === 'map') this.sweepU = (this.sweepU + dt * 0.11) % 1.25;
-    const ox = this.pan + (hero && !env.reduced ? pointer.sx * 0.6 * 16 : 0);
-    const oy = v.y + (hero && !env.reduced ? pointer.sy * 0.6 * 10 : 0);
+    if (this.mode === 'map' && !still) this.sweepU = (this.sweepU + dt * 0.11) % 1.25;
+    const ox = this.pan + (hero && !isMotionDisabled() ? pointer.sx * 0.6 * 16 : 0);
+    const oy = v.y + (hero && !isMotionDisabled() ? pointer.sy * 0.6 * 10 : 0);
     for (let i = 0; i < dots.length; i++) {
       const d = dots[i];
       const rv = clamp((revealU - d.u) * 7 + (d.ph - 0.5) * 0.4, 0, 1);
@@ -659,7 +724,8 @@ export class WorldScene {
     const s = this.dotSize;
     for (let lv = 1; lv <= 5; lv++) {
       if (!counts[lv]) continue;
-      ctx.fillStyle = rgba(col, lv / 6.5);
+      const dotAlpha = env.light ? (lv / 6.5) * 0.46 : lv / 6.5;
+      ctx.fillStyle = rgba(col, dotAlpha);
       ctx.beginPath();
       const list = bk[lv];
       for (let k = 0; k < counts[lv]; k++) {
@@ -693,7 +759,7 @@ export class WorldScene {
           const q = quad(p0, cp, p2, k / steps);
           ctx.lineTo(q[0], q[1]);
         }
-        ctx.strokeStyle = `rgba(8,123,255,${0.34 * lineP})`;
+        ctx.strokeStyle = env.light ? `rgba(2,132,199,${0.2 * lineP})` : `rgba(8,123,255,${0.34 * lineP})`;
         ctx.lineWidth = 1;
         ctx.stroke();
 
@@ -702,7 +768,7 @@ export class WorldScene {
           const q = quad(p0, cp, p2, this.linkPhase[i]);
           ctx.beginPath();
           ctx.arc(q[0], q[1], 1.8, 0, 6.283);
-          ctx.fillStyle = 'rgba(0,255,136,0.85)';
+          ctx.fillStyle = env.light ? 'rgba(5,150,105,0.88)' : 'rgba(0,255,136,0.85)';
           ctx.fill();
         }
       });
@@ -717,17 +783,17 @@ export class WorldScene {
       const pr = 7 + 3 * Math.sin(t * 2 + i);
       ctx.beginPath();
       ctx.arc(p[0], p[1], pr * k, 0, 6.283);
-      ctx.strokeStyle = rgba(col, 0.35 * k);
+      ctx.strokeStyle = rgba(col, (env.light ? 0.42 : 0.35) * k);
       ctx.lineWidth = 1.1;
       ctx.stroke();
-      glowAccent(ctx, Loop.mix, p[0], p[1], 15 * k, 0.85);
+      glowAccent(ctx, Loop.mix, p[0], p[1], 15 * k, env.light ? 0.52 : 0.85);
       ctx.beginPath();
       ctx.arc(p[0], p[1], 3.2 * k, 0, 6.283);
       ctx.fillStyle = rgba(col, 1);
       ctx.fill();
       if (labelOn && k > 0.8) {
         ctx.font = '10px "JetBrains Mono", monospace';
-        ctx.fillStyle = 'rgba(255,255,255,0.7)';
+        ctx.fillStyle = env.light ? 'rgba(15,23,42,0.34)' : 'rgba(255,255,255,0.7)';
         ctx.fillText(hero ? hb.tag : hb.name, p[0] + 9, p[1] - 8);
       }
     });
@@ -743,10 +809,10 @@ export class WorldScene {
       const ph = (t * 0.7 + i * 0.37) % 1;
       ctx.beginPath();
       ctx.arc(p[0], p[1], (4 + ph * 16) * k, 0, 6.283);
-      ctx.strokeStyle = `rgba(255,21,61,${(1 - ph) * 0.5 * k})`;
+      ctx.strokeStyle = `rgba(255,21,61,${(1 - ph) * (env.light ? 0.34 : 0.5) * k})`;
       ctx.lineWidth = 1.2;
       ctx.stroke();
-      glow(ctx, 'red', p[0], p[1], 15 * k, 0.9);
+      glow(ctx, 'red', p[0], p[1], 15 * k, env.light ? 0.52 : 0.9);
       ctx.beginPath();
       ctx.arc(p[0], p[1], 3.4 * k, 0, 6.283);
       ctx.fillStyle = '#FF3355';
@@ -844,15 +910,17 @@ export class WorldScene {
     // 9) Partículas volumétricas flutuantes (modo hero)
     if (hero && this.particles.length) {
       const pa = easeOut((it - 0.2) / 1.2);
+      const moveX = still || isMotionDisabled() ? 0 : pointer.sx;
+      const moveY = still || isMotionDisabled() ? 0 : pointer.sy;
       this.particles.forEach((p) => {
         p.x += p.vx * dt * (still ? 0 : 1);
         p.y += p.vy * dt * (still ? 0 : 1);
         if (p.y < -0.02) { p.y = 1.02; p.x = Math.random(); }
         if (p.x < -0.02) p.x = 1.02;
         if (p.x > 1.02) p.x = -0.02;
-        const px = p.x * w + pointer.sx * p.z * 26;
-        const py = p.y * h + pointer.sy * p.z * 16;
-        ctx.fillStyle = rgba(col, p.a * pa * p.z);
+        const px = p.x * w + moveX * p.z * 26;
+        const py = p.y * h + moveY * p.z * 16;
+        ctx.fillStyle = rgba(col, p.a * pa * p.z * (env.light ? 0.55 : 1));
         ctx.fillRect(px, py, 1 + p.z * 1.6, 1 + p.z * 1.6);
       });
     }

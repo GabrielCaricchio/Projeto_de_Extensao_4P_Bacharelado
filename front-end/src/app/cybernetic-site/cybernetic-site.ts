@@ -1,4 +1,4 @@
-import { Component, DestroyRef, afterNextRender, inject } from '@angular/core';
+import { Component, DestroyRef, afterNextRender, effect, inject } from '@angular/core';
 import { TacticalAudioService } from '../services/tactical-audio.service';
 import { ThemeService } from '../services/theme.service';
 import { ChatService } from '../services/chat.service';
@@ -16,6 +16,7 @@ import {
   pick,
   pointer,
   env,
+  isMotionDisabled,
   HUBS
 } from '../core/cyber-engine';
 import { TOPICS_DATA, QUIZ_QUESTIONS } from '../core/topics-data';
@@ -35,6 +36,11 @@ export class CyberneticSiteComponent {
   private readonly destroyRef = inject(DestroyRef);
 
   constructor() {
+    effect(() => {
+      const unlocked = !this.siteMode.isLockOpen() && this.siteMode.activeMode() === 'cybernetic';
+      this.theme.syncBodyState(unlocked);
+    });
+
     afterNextRender(() => {
       this.boot();
     });
@@ -53,6 +59,7 @@ export class CyberneticSiteComponent {
       modal?.classList.remove('open');
       modal?.setAttribute('aria-hidden', 'true');
     }
+    this.theme.syncBodyState(false);
     this.siteMode.openLockScreen();
   }
 
@@ -65,8 +72,10 @@ export class CyberneticSiteComponent {
     document.documentElement.classList.add('js');
     document.body.classList.remove('simple-mode-active');
     document.body.classList.add('cyber-mode-active', 'theme-cyan');
+    theme.syncBodyState(!this.siteMode.isLockOpen() && this.siteMode.activeMode() === 'cybernetic');
 
     const intervals: number[] = [];
+    const unsubscribers: Array<() => void> = [];
     const eventListeners: Array<{
       target: EventTarget;
       type: string;
@@ -111,10 +120,16 @@ export class CyberneticSiteComponent {
       });
 
       const task = Loop.add((dt) => {
-        const k = Math.min(1, dt * 14);
-        px += (pointer.x - px) * k;
-        py += (pointer.y - py) * k;
-        if (Math.abs(pointer.x - px) < 0.3 && Math.abs(pointer.y - py) < 0.3) task.active = false;
+        if (isMotionDisabled()) {
+          px = pointer.x;
+          py = pointer.y;
+          task.active = false;
+        } else {
+          const k = Math.min(1, dt * 14);
+          px += (pointer.x - px) * k;
+          py += (pointer.y - py) * k;
+          if (Math.abs(pointer.x - px) < 0.3 && Math.abs(pointer.y - py) < 0.3) task.active = false;
+        }
         cursor.style.transform = `translate3d(${px.toFixed(1)}px, ${py.toFixed(1)}px, 0) translate(-50%, -50%)`;
       });
 
@@ -123,6 +138,12 @@ export class CyberneticSiteComponent {
         'pointermove',
         () => {
           cursor.style.opacity = '1';
+          if (isMotionDisabled()) {
+            px = pointer.x;
+            py = pointer.y;
+            cursor.style.transform = `translate3d(${px.toFixed(1)}px, ${py.toFixed(1)}px, 0) translate(-50%, -50%)`;
+            return;
+          }
           task.active = true;
           Loop.wake();
         },
@@ -145,6 +166,56 @@ export class CyberneticSiteComponent {
     };
 
     const initHudControls = () => {
+      const appearanceBtn = $('#appearanceToggleBtn');
+      const appearanceText = $('#appearanceStatusText');
+      const syncAppearanceUi = () => {
+        const isLight = theme.appearance() === 'light';
+        if (appearanceBtn) {
+          appearanceBtn.classList.toggle('is-light', isLight);
+          appearanceBtn.setAttribute('aria-pressed', String(isLight));
+          appearanceBtn.setAttribute(
+            'aria-label',
+            isLight
+              ? 'Alternar para tema escuro (atual: tema claro)'
+              : 'Alternar para tema claro (atual: tema escuro)'
+          );
+        }
+        if (appearanceText) appearanceText.textContent = isLight ? 'CLARO' : 'ESCURO';
+      };
+      if (appearanceBtn) {
+        listen(appearanceBtn, 'click', () => {
+          theme.toggleAppearance();
+          syncAppearanceUi();
+        });
+      }
+      unsubscribers.push(theme.onAppearanceChange(() => syncAppearanceUi()));
+      syncAppearanceUi();
+
+      const staticBtn = $('#staticModeToggleBtn');
+      const staticText = $('#staticStatusText');
+      const syncStaticUi = () => {
+        const isStatic = theme.staticMode();
+        if (staticBtn) {
+          staticBtn.classList.toggle('is-on', isStatic);
+          staticBtn.setAttribute('aria-pressed', String(isStatic));
+          staticBtn.setAttribute(
+            'aria-label',
+            isStatic
+              ? 'Desativar modo estático e retomar animações (ligado)'
+              : 'Ativar modo estático sem animações (desligado)'
+          );
+        }
+        if (staticText) staticText.textContent = isStatic ? 'ON' : 'OFF';
+      };
+      if (staticBtn) {
+        listen(staticBtn, 'click', () => {
+          theme.toggleStaticMode();
+          syncStaticUi();
+        });
+      }
+      unsubscribers.push(theme.onStaticModeChange(() => syncStaticUi()));
+      syncStaticUi();
+
       const audioBtn = $('#audioToggleBtn');
       const audioText = $('#audioStatusText');
 
@@ -422,7 +493,7 @@ export class CyberneticSiteComponent {
         scene.skipIntro();
       };
 
-      if (env.reduced) {
+      if (isMotionDisabled()) {
         finishNow();
       } else {
         steps.forEach((s) => at(s[0], s[1]));
@@ -437,6 +508,11 @@ export class CyberneticSiteComponent {
           );
         });
       }
+      unsubscribers.push(
+        theme.onStaticModeChange((enabled) => {
+          if (enabled) finishNow();
+        })
+      );
 
       // Feed de eventos simulados
       const feed = $('#heroFeedList');
@@ -510,14 +586,12 @@ export class CyberneticSiteComponent {
           heroVisible = en[0].isIntersecting;
         }).observe(hero);
       }
-      if (!env.reduced) {
-        addInterval(() => {
-          if (heroVisible && !document.hidden) addFeed();
-        }, 2400);
-        addInterval(() => {
-          if (heroVisible && !document.hidden) tickBars();
-        }, 950);
-      }
+      addInterval(() => {
+        if (!isMotionDisabled() && heroVisible && !document.hidden) addFeed();
+      }, 2400);
+      addInterval(() => {
+        if (!isMotionDisabled() && heroVisible && !document.hidden) tickBars();
+      }, 950);
     };
 
     // -------------------------------------------------------------
@@ -564,7 +638,7 @@ export class CyberneticSiteComponent {
         });
       });
 
-      if (!env.fine || env.reduced) return;
+      if (!env.fine) return;
       const sel = '.threat-card, .quiz-card, .help-channel-card';
       let raf = 0,
         last: HTMLElement | null = null;
@@ -573,10 +647,26 @@ export class CyberneticSiteComponent {
         el.style.setProperty('--ry', '0deg');
       };
 
+      unsubscribers.push(
+        theme.onStaticModeChange((enabled) => {
+          if (enabled) {
+            $$(sel).forEach((el) => reset(el));
+            last = null;
+          }
+        })
+      );
+
       listen(
         document,
         'pointermove',
         (e: Event) => {
+          if (isMotionDisabled()) {
+            if (last) {
+              reset(last);
+              last = null;
+            }
+            return;
+          }
           const target = e.target as Element;
           const el = (target.closest && target.closest(sel)) as HTMLElement | null;
           if (!el) {
@@ -591,6 +681,7 @@ export class CyberneticSiteComponent {
           if (raf) return;
           raf = requestAnimationFrame(() => {
             raf = 0;
+            if (isMotionDisabled()) return;
             const r = el.getBoundingClientRect();
             const x = pointer.x - r.left,
               y = pointer.y - r.top;
@@ -610,7 +701,7 @@ export class CyberneticSiteComponent {
       listen(document, 'pointerdown', (e: Event) => {
         const me = e as MouseEvent;
         const b = (me.target as Element).closest && (me.target as Element).closest('.btn');
-        if (!b || env.reduced) return;
+        if (!b || isMotionDisabled()) return;
         const r = b.getBoundingClientRect();
         const s = document.createElement('i');
         s.className = 'btn-ripple';
@@ -620,9 +711,19 @@ export class CyberneticSiteComponent {
         window.setTimeout(() => s.remove(), 650);
       });
 
-      if (!env.fine || env.reduced) return;
-      $$('.btn-magnetic').forEach((b) => {
+      if (!env.fine) return;
+      const magBtns = $$('.btn-magnetic');
+      unsubscribers.push(
+        theme.onStaticModeChange((enabled) => {
+          if (enabled) magBtns.forEach((b) => { b.style.translate = ''; });
+        })
+      );
+      magBtns.forEach((b) => {
         listen(b, 'pointermove', (e: Event) => {
+          if (isMotionDisabled()) {
+            b.style.translate = '';
+            return;
+          }
           const me = e as MouseEvent;
           const r = b.getBoundingClientRect();
           const dx = (me.clientX - (r.left + r.width / 2)) / r.width;
@@ -696,12 +797,24 @@ export class CyberneticSiteComponent {
 
     const initRevealObserver = () => {
       let pending = $$('[data-reveal]');
-      if (env.reduced) {
+      const revealAllPending = () => {
         pending.forEach((el) => el.classList.add('in'));
-        return;
+        pending = [];
+      };
+      if (isMotionDisabled()) {
+        revealAllPending();
       }
+      unsubscribers.push(
+        theme.onStaticModeChange((enabled) => {
+          if (enabled) revealAllPending();
+        })
+      );
       const check = (_y?: number, vh?: number) => {
         if (!pending.length) return;
+        if (isMotionDisabled()) {
+          revealAllPending();
+          return;
+        }
         const h = vh || window.innerHeight;
         const rects = pending.map((el) => el.getBoundingClientRect());
         const still: HTMLElement[] = [];
@@ -770,7 +883,7 @@ export class CyberneticSiteComponent {
         if (entendaConcept) {
           entendaConcept.innerHTML =
             `<span style="display:inline-flex;align-items:center;gap:6px;vertical-align:middle;">` +
-            `<svg style="width:15px;height:15px;flex-shrink:0;color:#00E5FF;" viewBox="0 0 20 20" fill="none" aria-hidden="true">` +
+            `<svg class="topic-concept-icon" viewBox="0 0 20 20" fill="none" aria-hidden="true">` +
             `<path d="M10 2.5a5 5 0 0 0-3 9c.6.5 1 1.2 1 2h4c0-.8.4-1.5 1-2a5 5 0 0 0-3-9Z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/>` +
             `<path d="M8.3 15.8h3.4M8.8 17.6h2.4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>` +
             `</svg>` +
@@ -782,17 +895,15 @@ export class CyberneticSiteComponent {
           exBox.innerHTML = '';
           topic.reconheca.exemplos.forEach((ex) => {
             const d = document.createElement('div');
-            d.style.marginBottom = '12px';
-            d.innerHTML = `<strong style="color: #FFFFFF; display: block; margin-bottom: 2px;">• ${escapeHtml(ex.title)}:</strong> <span style="font-size: 0.88rem; color: var(--text-muted);">${escapeHtml(ex.desc)}</span>`;
+            d.className = 'topic-exemplo-item';
+            d.innerHTML = `<strong class="topic-ex-title">• ${escapeHtml(ex.title)}:</strong> <span class="topic-ex-desc">${escapeHtml(ex.desc)}</span>`;
             exBox.appendChild(d);
           });
           if (topic.reconheca.sinaisAlerta.length) {
             const sa = document.createElement('div');
-            sa.style.marginTop = '14px';
-            sa.style.paddingTop = '10px';
-            sa.style.borderTop = '1px solid rgba(255,255,255,0.08)';
+            sa.className = 'topic-sinais-alerta';
             sa.innerHTML =
-              `<strong style="color: var(--accent-red); font-size: 0.8rem; display: flex; align-items: center; gap: 6px; margin-bottom: 6px;">` +
+              `<strong class="topic-sinais-heading">` +
               `<svg style="width:14px;height:14px;flex-shrink:0;" viewBox="0 0 20 20" fill="none" aria-hidden="true">` +
               `<path d="M10 3L2.4 16.5h15.2L10 3Z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/>` +
               `<path d="M10 8v4M10 14.3h.01" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/>` +
@@ -832,7 +943,7 @@ export class CyberneticSiteComponent {
         if (acolhimento) {
           acolhimento.innerHTML =
             `<span style="display:inline-flex;align-items:flex-start;gap:6px;">` +
-            `<svg style="width:15px;height:15px;flex-shrink:0;margin-top:2px;color:#C084FC;" viewBox="0 0 20 20" fill="none" aria-hidden="true">` +
+            `<svg class="topic-acolhimento-icon" viewBox="0 0 20 20" fill="none" aria-hidden="true">` +
             `<path d="M3 10.5l3.2-3.2a2.2 2.2 0 0 1 3.1 0l1 1a1.7 1.7 0 0 0 2.4 0l.8-.8a2.2 2.2 0 0 1 3.1 0L17.5 9" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>` +
             `<path d="M3.5 11.2l4.1 4a1.6 1.6 0 0 0 2.2 0l.5-.5m0 0l2.1 1.4a1.5 1.5 0 0 0 2-.2l2.6-2.8" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>` +
             `</svg><span><strong>ACOLHIMENTO E APOIO:</strong> ${escapeHtml(topic.saibaAgir.acolhimento)}</span></span>`;
@@ -893,7 +1004,7 @@ export class CyberneticSiteComponent {
           closeModal();
           const chatSec = document.getElementById('chatbot');
           if (chatSec) {
-            chatSec.scrollIntoView?.({ behavior: 'smooth' });
+            chatSec.scrollIntoView?.({ behavior: isMotionDisabled() ? 'auto' : 'smooth' });
           }
           const chatInput = $('#chatInputText') as HTMLInputElement | null;
           if (chatInput) {
@@ -1006,7 +1117,7 @@ export class CyberneticSiteComponent {
             if (isUnavailable) {
               appendMessage(
                 'bot',
-                '<p style="margin: 0; color: var(--accent-red, #FF153D);"><strong>Funcionamento indisponível</strong></p>'
+                '<p class="bot-unavailable-text" style="margin: 0;"><strong>Funcionamento indisponível</strong></p>'
               );
               audio.playAlertTone();
             } else {
@@ -1025,7 +1136,7 @@ export class CyberneticSiteComponent {
 
             appendMessage(
               'bot',
-              '<p style="margin: 0; color: var(--accent-red, #FF153D);"><strong>Funcionamento indisponível</strong></p>'
+              '<p class="bot-unavailable-text" style="margin: 0;"><strong>Funcionamento indisponível</strong></p>'
             );
             audio.playAlertTone();
             Scroll.refresh();
@@ -1214,9 +1325,11 @@ export class CyberneticSiteComponent {
     this.destroyRef.onDestroy(() => {
       Loop.stopAll();
       intervals.forEach(clearInterval);
+      unsubscribers.forEach((u) => u());
       eventListeners.forEach(({ target, type, listener, opts }) => {
         target.removeEventListener(type, listener, opts);
       });
+      this.theme.syncBodyState(false);
       document.body.classList.remove('cyber-mode-active', 'modal-open', 'menu-open');
     });
   }

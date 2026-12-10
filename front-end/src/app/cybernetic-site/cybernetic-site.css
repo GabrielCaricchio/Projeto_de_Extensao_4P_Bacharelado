@@ -549,3 +549,212 @@
     display: none;
   }
 }
+
+/* ==========================================================================
+   MODO CLARO & MODO ESTÁTICO NO COMPONENTE DO CHATBOT
+   ========================================================================== */
+:host ::ng-deep .bot-unavailable-text {
+  color: #FF4D6A;
+}
+
+:host-context(body.cyber-light-theme) .chatbot-section {
+  background: transparent;
+  border-top: 1px solid rgba(15, 23, 42, 0.06);
+  border-bottom: 1px solid rgba(15, 23, 42, 0.06);
+}
+
+:host-context(body.cyber-light-theme) .chatbot-container {
+  background: rgba(255, 255, 255, 0.97);
+  border: 1px solid rgba(15, 23, 42, 0.1);
+  box-shadow: 0 20px 50px rgba(15, 23, 42, 0.08), 0 4px 14px rgba(2, 132, 199, 0.06);
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+
+:host-context(body.cyber-light-theme) .chatbot-container:hover {
+  border-color: rgba(2, 132, 199, 0.35);
+  box-shadow: 0 24px 54px rgba(15, 23, 42, 0.11), 0 6px 18px rgba(2, 132, 199, 0.1);
+}
+
+:host-context(body.cyber-light-theme) .chatbot-hud-header {
+  background: linear-gradient(90deg, rgba(224, 242, 254, 0.65) 0%, rgba(241, 245, 249, 0.85) 100%);
+  border-bottom: 1px solid rgba(15, 23, 42, 0.08);
+}
+
+:host-context(body.cyber-light-theme) .agent-avatar-glow {
+  background: #E0F2FE;
+  border-color: rgba(2, 132, 199, 0.28);
+  box-shadow: 0 4px 12px rgba(2, 132, 199, 0.14);
+  color: #0284C7;
+}
+
+:host-context(body.cyber-light-theme) .agent-avatar-emoji {
+  color: #0284C7;
+}
+
+:host-context(body.cyber-light-theme) .avatar-online-dot {
+  background: #10B981;
+  border-color: #FFFFFF;
+  box-shadow: 0 0 0 2px rgba(16, 185, 129, 0.25);
+}
+
+:host-context(body.cyber-light-theme) .agent-name {
+  color: #0F172A;
+}
+
+:host-context(body.cyber-light-theme) .agent-badge {
+  color: #0369A1;
+  background: #E0F2FE;
+  border-color: rgba(2, 132, 199, 0.25);
+}
+
+:host-context(body.cyber-light-theme) .agent-status-desc {
+  color: #475569;
+}
+
+:host-context(body.cyber-light-theme) .chatbot-suggestions-bar {
+  background: #F8FAFC;
+  border-bottom: 1px solid rgba(15, 23, 42, 0.07);
+}
+
+:host-context(body.cyber-light-theme) .suggestions-label,
+:host-context(body.cyber-light-theme) .label-icon {
+  color: #0284C7;
+}
+
+:host-context(body.cyber-light-theme) .suggestion-chip {
+  background: #FFFFFF;
+  border: 1px solid rgba(15, 23, 42, 0.12);
+  color: #1E293B;
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
+}
+
+:host-context(body.cyber-light-theme) .chip-icon {
+  color: #0284C7;
+}
+
+:host-context(body.cyber-light-theme) .suggestion-chip:hover {
+  background: #E0F2FE;
+  border-color: #0284C7;
+  color: #0F172A;
+  box-shadow: 0 4px 12px rgba(2, 132, 199, 0.14);
+}
+
+:host-context(body.cyber-light-theme) .suggestion-chip:hover .chip-icon {
+  color: #0369A1;
+}
+
+:host-context(body.cyber-light-theme) .chatbot-messages-feed {
+  background: #F8FAFC;
+}
+
+:host-context(body.cyber-light-theme) .chatbot-messages-feed::-webkit-scrollbar-track {
+  background: #E2E8F0;
+}
+
+:host-context(body.cyber-light-theme) .chatbot-messages-feed::-webkit-scrollbar-thumb {
+  background: rgba(2, 132, 199, 0.35);
+}
+
+:host-context(body.cyber-light-theme) ::ng-deep .bot-avatar {
+  background: #E0F2FE;
+  border-color: rgba(2, 132, 199, 0.25);
+  box-shadow: none;
+  color: #0284C7;
+}
+
+:host-context(body.cyber-light-theme) ::ng-deep .bot-bubble {
+  background: #FFFFFF;
+  border: 1px solid rgba(15, 23, 42, 0.09);
+  color: #1E293B;
+  box-shadow: 0 4px 14px rgba(15, 23, 42, 0.06);
+}
+
+:host-context(body.cyber-light-theme) ::ng-deep .bot-bubble strong {
+  color: #0284C7;
+}
+
+:host-context(body.cyber-light-theme) ::ng-deep .bot-unavailable-text,
+:host-context(body.cyber-light-theme) ::ng-deep .bot-unavailable-text strong {
+  color: #BE123C;
+}
+
+:host-context(body.cyber-light-theme) .inline-cyber-icon {
+  color: #0284C7;
+}
+
+:host-context(body.cyber-light-theme) .inline-sparkle-icon {
+  color: #087BFF;
+}
+
+:host-context(body.cyber-light-theme) ::ng-deep .user-avatar {
+  background: linear-gradient(135deg, #0284C7, #087BFF);
+  border-color: rgba(2, 132, 199, 0.25);
+}
+
+:host-context(body.cyber-light-theme) ::ng-deep .user-bubble {
+  background: linear-gradient(135deg, #0284C7 0%, #087BFF 100%);
+  border-color: transparent;
+  box-shadow: 0 4px 14px rgba(2, 132, 199, 0.25);
+}
+
+:host-context(body.cyber-light-theme) ::ng-deep .chat-time {
+  opacity: 0.72;
+}
+
+:host-context(body.cyber-light-theme) .typing-bubble {
+  background: #FFFFFF;
+  border-color: rgba(15, 23, 42, 0.1);
+}
+
+:host-context(body.cyber-light-theme) .typing-dot {
+  background: #0284C7;
+}
+
+:host-context(body.cyber-light-theme) .typing-text {
+  color: #475569;
+}
+
+:host-context(body.cyber-light-theme) .chatbot-input-bar {
+  background: #FFFFFF;
+  border-top: 1px solid rgba(15, 23, 42, 0.08);
+}
+
+:host-context(body.cyber-light-theme) .chat-text-input {
+  background: #F8FAFC;
+  border: 1px solid rgba(15, 23, 42, 0.15);
+  color: #0F172A;
+}
+
+:host-context(body.cyber-light-theme) .chat-text-input::placeholder {
+  color: #64748B;
+}
+
+:host-context(body.cyber-light-theme) .chat-text-input:focus {
+  border-color: #0284C7;
+  box-shadow: 0 0 0 3px rgba(2, 132, 199, 0.15);
+  background: #FFFFFF;
+}
+
+:host-context(body.cyber-light-theme) .chat-privacy-hint {
+  color: #475569;
+}
+
+:host-context(body.cyber-light-theme) .privacy-lock-icon {
+  color: #0284C7;
+}
+
+:host-context(body.cyber-static-mode) .chatbot-container,
+:host-context(body.cyber-static-mode) .suggestion-chip,
+:host-context(body.cyber-static-mode) .chat-text-input,
+:host-context(body.cyber-static-mode) .avatar-online-dot,
+:host-context(body.cyber-static-mode) .typing-dot,
+:host-context(body.cyber-static-mode) ::ng-deep .chat-bubble-row {
+  animation: none !important;
+  transition: none !important;
+  transform: none !important;
+}
+
+:host-context(body.cyber-static-mode) .chatbot-messages-feed {
+  scroll-behavior: auto !important;
+}

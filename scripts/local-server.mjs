@@ -166,7 +166,10 @@ export const server = http.createServer(async (req, res) => {
   res.end('Not found');
 });
 
-if (!process.env.VERCEL) {
+const isMainModule =
+  typeof process.argv[1] === 'string' && path.resolve(process.argv[1]) === __filename;
+
+if (isMainModule && !process.env.VERCEL) {
   server.listen(PORT, HOST, () => {
     console.log(`CyberTech server listening on http://localhost:${PORT} (bound to ${HOST}:${PORT})`);
   });
