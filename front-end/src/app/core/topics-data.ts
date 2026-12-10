@@ -111,10 +111,10 @@ export const TOPICS_DATA: TopicDetail[] = [
     reconheca: {
       title: 'Principais tipos e exemplos reais',
       exemplos: [
-        { title: 'Lojas e Sites Falsos', desc: 'Páginas clonadas vendendo produtos de marca com 80% de desconto que nunca são entregues.' },
-        { title: 'Golpe do Falso Pix', desc: 'Comprovantes falsificados ou pedidos de transferência alegando que o dinheiro cairá em dobro.' },
-        { title: 'Itens de Jogos e Moedas Fictícias', desc: 'Sites que prometem Robux, V-Bucks ou skins raras em troca de login e pagamento antecipado.' },
-        { title: 'Golpe da Recuperação de Conta', desc: 'Perfis falsos cobrando valores prometendo "destravar" uma conta de rede social invadida.' }
+        { title: 'Lojas e Sites Falsos', desc: 'Páginas clonadas vendendo produtos com 80% de desconto que nunca chegam.' },
+        { title: 'Golpe do Falso Pix ou Boleto', desc: 'Comprovantes falsos, boletos alterados ou mensagens pedindo Pix urgente em nome de familiares.' },
+        { title: 'Itens de Jogos e Moedas Fictícias', desc: 'Sites que prometem Robux, V-Bucks ou figurinhas grátis em troca de login e senha.' },
+        { title: 'Falso Banco ou Benefício', desc: 'Mensagens dizendo que há dinheiro a receber ou que sua conta bancária será bloqueada se não clicar em um link.' }
       ],
       sinaisAlerta: [
         'Endereços de site (URLs) com letras trocadas ou finais estranhos (ex: loja-oficial-promo.xyz).',
@@ -384,8 +384,8 @@ export const TOPICS_DATA: TopicDetail[] = [
   {
     id: 'malwares',
     number: '06',
-    title: 'Malwares & Arquivos Suspeitos',
-    badge: 'AMEAÇAS A DISPOSITIVOS',
+    title: 'Malwares (Vírus e Arquivos Perigosos)',
+    badge: 'VÍRUS E PROGRAMAS ESPIÕES',
     badgeClass: 'red-badge',
     category: 'golpes',
     iconSvg: `<svg viewBox="0 0 48 48" fill="none"><rect x="8" y="10" width="32" height="24" rx="3" stroke="currentColor" stroke-width="2"/><path d="M18 34V40M30 34V40M12 40H36" stroke="currentColor" stroke-width="2"/><circle cx="24" cy="22" r="6" stroke="var(--accent-red)" stroke-width="2"/><path d="M21 22H27M24 19V25" stroke="var(--accent-red)" stroke-width="2"/></svg>`,
@@ -443,12 +443,12 @@ export const TOPICS_DATA: TopicDetail[] = [
   {
     id: 'phishing',
     number: '07',
-    title: 'Phishing & Páginas Falsas',
-    badge: 'PESCARIA DE DADOS',
+    title: 'Phishing (Links e Páginas Falsas)',
+    badge: 'ARMADILHAS PARA ROUBAR SENHAS',
     badgeClass: 'red-badge',
     category: 'golpes',
     iconSvg: `<svg viewBox="0 0 48 48" fill="none"><path d="M8 12L24 24L40 12M8 12H40V36H8V12Z" stroke="currentColor" stroke-width="2"/><path d="M28 28L34 34M34 28L28 34" stroke="var(--accent-red)" stroke-width="2"/></svg>`,
-    shortDesc: 'Mensagens e sites clones criados para roubar senhas, códigos e dados pessoais. Como verificar URLs, entender smishing e não se iludir pelo cadeado HTTPS.',
+    shortDesc: 'Mensagens e sites clones criados para roubar senhas, códigos e dados pessoais. Como conferir endereços (URLs) e não cair em falsos avisos por SMS ou WhatsApp.',
     tags: ['E-mails Falsos', 'Smishing', 'Links Clones', 'Cadeado HTTPS'],
     entenda: {
       title: 'O que é Phishing?',
@@ -501,8 +501,8 @@ export const TOPICS_DATA: TopicDetail[] = [
   {
     id: 'engenharia-social',
     number: '08',
-    title: 'Golpes de Engenharia Social',
-    badge: 'MANIPULAÇÃO PSICOLÓGICA',
+    title: 'Engenharia Social (Golpes de Enganação)',
+    badge: 'QUANDO EXPLORAM PRESSA OU MEDO',
     badgeClass: 'red-badge',
     category: 'golpes',
     iconSvg: `<svg viewBox="0 0 48 48" fill="none"><path d="M24 6V18M24 30V42M14 16L34 32M14 32L34 16" stroke="currentColor" stroke-width="2" stroke-dasharray="2 4"/><circle cx="24" cy="24" r="14" stroke="currentColor" stroke-width="2"/><circle cx="24" cy="24" r="4" fill="var(--accent-red)"/></svg>`,
@@ -516,10 +516,10 @@ export const TOPICS_DATA: TopicDetail[] = [
     reconheca: {
       title: 'Gatilhos mentais e cenários cotidianos',
       exemplos: [
-        { title: 'Falso Número de Familiar', desc: 'Golpista manda mensagem dizendo "troquei de número, anota aí" e depois inventa uma emergência pedindo Pix.' },
-        { title: 'Falso Suporte de Plataforma', desc: 'Mensagem fingindo ser moderador do Discord ou WhatsApp pedindo o código de 6 dígitos recebido por SMS.' },
-        { title: 'Oportunidade Imperdível', desc: 'Proposta de "trabalho fácil" para curtir vídeos e ganhar dinheiro, exigindo depósito inicial.' },
-        { title: 'Apelo Emocional e Medo', desc: 'Histórias dramáticas inventadas de saúde ou ameaças de processos judiciais inexistentes.' }
+        { title: 'Falso Filho ou Familiar no WhatsApp', desc: 'Golpista manda mensagem com a foto de um filho, neto ou parente dizendo "troquei de número" e pede um Pix urgente.' },
+        { title: 'Falso Banco ou Suporte Técnico', desc: 'Ligação ou mensagem fingindo ser do banco ou de um aplicativo pedindo o código de 6 dígitos que chegou por SMS.' },
+        { title: 'Oportunidade Imperdível', desc: 'Proposta de "ganhar dinheiro fácil" ou prêmio sorteado exigindo um pagamento inicial para liberar.' },
+        { title: 'Apelo Emocional e Medo', desc: 'Histórias dramáticas inventadas de emergência médica ou ameaças falsas de bloqueio de benefício ou conta.' }
       ],
       sinaisAlerta: [
         'Exigência para não consultar ninguém: "Faça agora e não conte para seus pais".',
@@ -617,8 +617,8 @@ export const TOPICS_DATA: TopicDetail[] = [
   {
     id: 'fake-news-ia',
     number: '10',
-    title: 'Fake News & Conteúdo Falso com IA',
-    badge: 'PENSAMENTO CRÍTICO & CHECAGEM',
+    title: 'Notícias Falsas (Fake News) e IA',
+    badge: 'CONFERIR ANTES DE COMPARTILHAR',
     badgeClass: 'purple-badge',
     category: 'cidadania',
     iconSvg: `<svg viewBox="0 0 48 48" fill="none"><rect x="6" y="8" width="36" height="32" rx="4" stroke="currentColor" stroke-width="2"/><path d="M12 16H24M12 22H24M12 28H18" stroke="currentColor" stroke-width="2"/><rect x="28" y="16" width="10" height="12" stroke="var(--accent-cyan)" stroke-width="2"/><circle cx="33" cy="22" r="2" fill="var(--accent-red)"/></svg>`,
@@ -675,8 +675,8 @@ export const TOPICS_DATA: TopicDetail[] = [
   {
     id: 'senhas-mfa',
     number: '11',
-    title: 'Senhas & Autenticação Multifator',
-    badge: 'MÓDULO COMPLEMENTAR',
+    title: 'Senhas Fortes e Dupla Proteção (MFA)',
+    badge: 'PROTEÇÃO DE CONTAS',
     badgeClass: 'cyan-badge',
     category: 'defesa',
     iconSvg: `<svg viewBox="0 0 48 48" fill="none"><rect x="12" y="20" width="24" height="20" rx="4" stroke="currentColor" stroke-width="2"/><path d="M18 20V14C18 10.7 20.7 8 24 8C27.3 8 30 10.7 30 14V20" stroke="currentColor" stroke-width="2"/><circle cx="24" cy="30" r="3" fill="var(--accent-cyan)"/></svg>`,
@@ -959,7 +959,7 @@ export const QUIZ_QUESTIONS: QuizQuestion[] = [
   },
   {
     id: 3,
-    scenario: 'Você está no TikTok e vê um vídeo com a voz e imagem de uma autoridade famosa anunciando que amanhã as aulas no estado inteiro foram suspensas por causa de um perigo meteorológico. O vídeo não tem link de portal oficial de notícias.',
+    scenario: 'Você recebe um vídeo no WhatsApp ou TikTok com a voz e a imagem de uma autoridade famosa anunciando um pagamento em dinheiro imediato ou que as aulas foram suspensas amanhã, mas sem nenhum link de jornal ou órgão oficial.',
     question: 'O que você deve fazer antes de acreditar ou repassar?',
     options: [
       {
@@ -1034,7 +1034,7 @@ export const QUIZ_QUESTIONS: QuizQuestion[] = [
   },
   {
     id: 6,
-    scenario: 'Você recebe uma mensagem no WhatsApp de um número desconhecido com a foto da sua mãe dizendo: "Filho(a), troquei de número porque meu celular caiu na água. Preciso urgente que você pague esse Pix de R$ 90 para o entregador".',
+    scenario: 'Você recebe uma mensagem no WhatsApp de um número desconhecido com a foto de um filho, neto ou familiar dizendo: "Troquei de número porque meu celular caiu na água. Preciso urgente que você pague esse Pix de R$ 90 para mim".',
     question: 'Qual é o procedimento mais seguro e correto?',
     options: [
       {
@@ -1045,7 +1045,7 @@ export const QUIZ_QUESTIONS: QuizQuestion[] = [
       },
       {
         letter: 'B',
-        text: 'Ligar imediatamente para o número habitual conhecido da sua mãe ou falar pessoalmente com ela antes de qualquer ação.',
+        text: 'Ligar imediatamente para o número antigo conhecido do familiar ou falar pessoalmente com ele antes de fazer qualquer pagamento.',
         isSafe: true,
         explanation: 'Correto! Sempre confirme pedidos de dinheiro por outro canal conhecido e independente. Jamais faça transferências impulsivas.'
       },
@@ -1134,7 +1134,7 @@ export const QUIZ_QUESTIONS: QuizQuestion[] = [
   },
   {
     id: 10,
-    scenario: 'Uma mensagem se passando pela moderação do seu jogo favorito avisa: "Sua conta será permanentemente deletada em 10 minutos! Envie agora o código de 6 dígitos que chegou por SMS para confirmar que você é o dono".',
+    scenario: 'Uma mensagem ou ligação se passando pelo banco ou pelo suporte de um jogo avisa: "Sua conta será bloqueada em 10 minutos! Diga ou envie agora o código de 6 dígitos que chegou por SMS para confirmar que você é o dono".',
     question: 'Qual é o golpe que está acontecendo e como se defender?',
     options: [
       {

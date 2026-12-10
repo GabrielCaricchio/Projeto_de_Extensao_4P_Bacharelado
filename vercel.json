@@ -1,46 +1,22 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
-  "git": {
-    "deploymentEnabled": false
-  },
-  "services": {
-    "frontend": {
-      "root": "front-end",
-      "framework": "angular",
-      "installCommand": "npm ci",
-      "buildCommand": "npm run build",
-      "outputDirectory": "dist/front-end/browser",
-      "rewrites": [
-        {
-          "source": "/(.*)",
-          "destination": "/index.html"
-        }
-      ]
-    },
-    "chatbot": {
-      "root": "chatbot",
-      "runtime": "container",
-      "entrypoint": "Dockerfile.api"
+  "framework": "angular",
+  "installCommand": "npm install",
+  "buildCommand": "npm run build",
+  "outputDirectory": "front-end/dist/front-end/browser",
+  "functions": {
+    "api/*.mjs": {
+      "includeFiles": "data/conteudo_educativo.txt"
     }
   },
   "rewrites": [
     {
-      "source": "/api/(.*)",
-      "destination": {
-        "service": "chatbot"
-      }
-    },
-    {
       "source": "/health",
-      "destination": {
-        "service": "chatbot"
-      }
+      "destination": "/api/health"
     },
     {
-      "source": "/(.*)",
-      "destination": {
-        "service": "frontend"
-      }
+      "source": "/((?!api/|health$|.*\\.[a-zA-Z0-9]+$).*)",
+      "destination": "/index.html"
     }
   ]
 }

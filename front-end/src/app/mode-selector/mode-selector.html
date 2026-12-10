@@ -1,0 +1,69 @@
+<div class="mode-gate-backdrop"
+     id="modeLockScreen"
+     role="dialog"
+     aria-modal="true"
+     aria-labelledby="modeSelectorTitle"
+     aria-describedby="modeSelectorSubtitle">
+  <div class="mode-gate-shell">
+    <header class="mode-gate-header">
+      <div class="mode-gate-brand">
+        <svg class="mode-gate-logo" viewBox="0 0 36 36" fill="none" aria-hidden="true">
+          <path d="M18 3L5 8.5V17.5C5 25.5 10.5 31 18 33.5C25.5 31 31 25.5 31 17.5V8.5L18 3Z"
+                stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/>
+          <path d="M13.5 18L16.8 21.3L23 14.8"
+                stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+        <span class="mode-gate-brand-name">CyberTech</span>
+      </div>
+
+      <h1 class="mode-gate-title" id="modeSelectorTitle">
+        Como você prefere usar o CyberTech?
+      </h1>
+      <p class="mode-gate-subtitle" id="modeSelectorSubtitle">
+        O conteúdo educativo e o CyberBot são os mesmos. Escolha o visual mais confortável para você:
+      </p>
+    </header>
+
+    <div class="mode-cards-grid" role="group" aria-label="Opções de modo do site">
+      <button type="button"
+              #simpleModeBtn
+              id="chooseSimpleModeBtn"
+              class="mode-choice-card mode-choice-simple"
+              (click)="chooseSimple()"
+              (keydown)="onCardKeydown($event, 'simple')">
+        <div class="mode-card-kicker">Recomendado para iniciantes, crianças e idosos</div>
+        <h2 class="mode-card-title">Modo Simples</h2>
+        <p class="mode-card-desc">
+          Letras grandes, botões fáceis, fundo calmo e tutorial passo a passo logo ao entrar.
+        </p>
+        <ul class="mode-card-features">
+          <li>Sem animações cansativas</li>
+          <li>Tema claro, escuro e alto contraste</li>
+        </ul>
+        <span class="mode-card-cta">Entrar no Modo Simples →</span>
+      </button>
+
+      <button type="button"
+              #cyberModeBtn
+              id="chooseCyberModeBtn"
+              class="mode-choice-card mode-choice-cyber"
+              (click)="chooseCybernetic()"
+              (keydown)="onCardKeydown($event, 'cybernetic')">
+        <div class="mode-card-kicker">Visual interativo animado</div>
+        <h2 class="mode-card-title">Modo Cibernético</h2>
+        <p class="mode-card-desc">
+          Interface futurista com mapa animado, efeitos visuais e sons opcionais.
+        </p>
+        <ul class="mode-card-features">
+          <li>Mesmo conteúdo educativo e Quiz</li>
+          <li>Pode ser trocado a qualquer momento</li>
+        </ul>
+        <span class="mode-card-cta">Entrar no Modo Cibernético →</span>
+      </button>
+    </div>
+
+    <p class="mode-gate-keyboard-hint">
+      Dica de teclado: use <strong>Tab</strong> ou as <strong>setas</strong> para escolher e pressione <strong>Enter</strong> para confirmar.
+    </p>
+  </div>
+</div>
