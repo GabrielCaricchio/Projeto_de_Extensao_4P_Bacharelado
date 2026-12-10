@@ -1,4 +1,4 @@
-import { Component, DestroyRef, afterNextRender, effect, inject } from '@angular/core';
+import { Component, DestroyRef, afterNextRender, computed, effect, inject, signal } from '@angular/core';
 import { TacticalAudioService } from '../services/tactical-audio.service';
 import { ThemeService } from '../services/theme.service';
 import { ChatService } from '../services/chat.service';
@@ -17,9 +17,16 @@ import {
   pointer,
   env,
   isMotionDisabled,
+  redrawManagedCanvases,
   HUBS
 } from '../core/cyber-engine';
 import { TOPICS_DATA, QUIZ_QUESTIONS } from '../core/topics-data';
+import {
+  SECTION_NAV_ITEMS,
+  SiteSection,
+  TopicCategoryId,
+  filterTopics
+} from '../core/topic-filter';
 
 @Component({
   selector: 'app-cybernetic-site',
@@ -35,6 +42,21 @@ export class CyberneticSiteComponent {
   private readonly siteMode = inject(SiteModeService);
   private readonly destroyRef = inject(DestroyRef);
 
+  readonly activeSection = this.siteMode.activeSection;
+  readonly hudOpen = signal<boolean>(false);
+  readonly searchQuery = signal<string>('');
+  readonly selectedCategory = signal<TopicCategoryId>('all');
+  readonly totalTopicsCount = TOPICS_DATA.length;
+  readonly navItems = SECTION_NAV_ITEMS;
+  readonly homeShortcuts = SECTION_NAV_ITEMS.filter((item) => item.id !== 'home');
+  readonly mobileDockItems = SECTION_NAV_ITEMS.filter((item) => item.id !== 'faq');
+  readonly filteredCount = computed(
+    () => filterTopics(TOPICS_DATA, this.selectedCategory(), this.searchQuery()).length
+  );
+
+  private refreshScrollCallback: (() => void) | null = null;
+  private applyTopicFiltersCallback: (() => void) | null = null;
+
   constructor() {
     effect(() => {
       const unlocked = !this.siteMode.isLockOpen() && this.siteMode.activeMode() === 'cybernetic';
@@ -46,15 +68,69 @@ export class CyberneticSiteComponent {
     });
   }
 
+  toggleHud(): void {
+    this.closeMobileDrawer();
+    this.hudOpen.update((open) => !open);
+  }
+
+  navigateTo(section: SiteSection): void {
+    this.hudOpen.set(false);
+    this.closeMobileDrawer();
+    this.siteMode.navigateTo(section);
+    this.revealActiveSection(section);
+    setTimeout(() => {
+      this.refreshScrollCallback?.();
+      redrawManagedCanvases();
+    }, 20);
+  }
+
+  onSearchInput(value: string): void {
+    this.searchQuery.set(value);
+    this.applyTopicFiltersCallback?.();
+  }
+
+  resetMaterialsFilter(): void {
+    this.selectedCategory.set('all');
+    this.searchQuery.set('');
+    if (typeof document !== 'undefined') {
+      document.querySelectorAll('.topic-filter-btn').forEach((btn) => {
+        btn.classList.toggle('active', (btn as HTMLElement).dataset['cat'] === 'all');
+      });
+    }
+    this.applyTopicFiltersCallback?.();
+  }
+
+  private closeMobileDrawer(): void {
+    if (typeof document === 'undefined') return;
+    document.body.classList.remove('menu-open');
+    const drawer = document.getElementById('mobileDrawer');
+    drawer?.classList.remove('open');
+    drawer?.setAttribute('aria-hidden', 'true');
+    const toggle = document.getElementById('mobileToggle');
+    toggle?.classList.remove('is-open', 'open');
+    toggle?.setAttribute('aria-expanded', 'false');
+  }
+
+  private revealActiveSection(section: SiteSection): void {
+    if (typeof document === 'undefined') return;
+    const sectionIdMap: Record<SiteSection, string> = {
+      home: 'hero',
+      materiais: 'ameacas',
+      chatbot: 'chatbot',
+      quiz: 'quiz',
+      faq: 'faq',
+      ajuda: 'canaisAjuda'
+    };
+    const el = document.getElementById(sectionIdMap[section]);
+    if (!el) return;
+    el.querySelectorAll('[data-reveal]').forEach((node) => node.classList.add('in'));
+  }
+
   backToLockScreen(): void {
+    this.hudOpen.set(false);
     if (typeof document !== 'undefined') {
       document.body.classList.remove('modal-open', 'menu-open');
-      const drawer = document.getElementById('mobileDrawer');
-      drawer?.classList.remove('open');
-      drawer?.setAttribute('aria-hidden', 'true');
-      const toggle = document.getElementById('mobileToggle');
-      toggle?.classList.remove('open');
-      toggle?.setAttribute('aria-expanded', 'false');
+      this.closeMobileDrawer();
       const modal = document.getElementById('topicModal');
       modal?.classList.remove('open');
       modal?.setAttribute('aria-hidden', 'true');
@@ -257,6 +333,26 @@ export class CyberneticSiteComponent {
       if (fontReset) listen(fontReset, 'click', () => changeFont(() => fontSvc.reset()));
       syncFontUi();
 
+      // Painel de Ajustes (fechar ao clicar fora ou pressionar Escape)
+      const hudPanel = $('#tacticalHud');
+      const hudToggleBtn = $('#cyberHudToggleBtn');
+      listen(document, 'keydown', (e: Event) => {
+        if ((e as KeyboardEvent).key === 'Escape' && this.hudOpen()) {
+          this.hudOpen.set(false);
+        }
+      });
+      listen(document, 'click', (e: Event) => {
+        const target = e.target as Node;
+        if (
+          this.hudOpen() &&
+          hudPanel &&
+          !hudPanel.contains(target) &&
+          (!hudToggleBtn || !hudToggleBtn.contains(target))
+        ) {
+          this.hudOpen.set(false);
+        }
+      });
+
       // Menu Móvel
       const toggle = $('#mobileToggle');
       const drawer = $('#mobileDrawer');
@@ -282,7 +378,7 @@ export class CyberneticSiteComponent {
           }
         });
         listen(window, 'resize', () => {
-          if (window.innerWidth > 1260) setOpen(false);
+          if (window.innerWidth > 1060) setOpen(false);
         });
       }
     };
@@ -293,7 +389,6 @@ export class CyberneticSiteComponent {
     const Scroll = (() => {
       let scrubs: HTMLElement[] = [];
       let scenes: Array<{ el: HTMLElement; rgb: number[] }> = [];
-      let navPairs: Array<{ el: HTMLElement; link: HTMLElement }> = [];
       let ticking = false;
       let lastY = window.scrollY || 0;
       const listeners: Array<(scrollY: number, vh: number) => void> = [];
@@ -307,14 +402,6 @@ export class CyberneticSiteComponent {
           el,
           rgb: (el.dataset['scene'] || '0,229,255').split(',').map(Number)
         }));
-        navPairs = [];
-        $$('.nav-link').forEach((link) => {
-          const href = link.getAttribute('href');
-          if (href && href.startsWith('#') && href.length > 1) {
-            const targetEl = document.getElementById(href.slice(1));
-            if (targetEl) navPairs.push({ el: targetEl, link });
-          }
-        });
       }
 
       function update() {
@@ -366,19 +453,6 @@ export class CyberneticSiteComponent {
             );
           }
         }
-
-        // Navegação ativa
-        let currentLink: HTMLElement | null = null;
-        for (let i = navPairs.length - 1; i >= 0; i--) {
-          const pair = navPairs[i];
-          const top = pair.el.getBoundingClientRect().top;
-          if (top <= vh * 0.38) {
-            currentLink = pair.link;
-            break;
-          }
-        }
-        if (!currentLink && navPairs.length) currentLink = navPairs[0].link;
-        navPairs.forEach((p) => p.link.classList.toggle('active', p.link === currentLink));
 
         listeners.forEach((fn) => fn(y, vh));
       }
@@ -840,18 +914,25 @@ export class CyberneticSiteComponent {
       const dismissBtn = $('#btnDismissTopicModal');
       const goToQuizBtn = $('#btnGoToQuizFromModal');
 
+      const applyTopicFilters = () => {
+        const matches = filterTopics(TOPICS_DATA, this.selectedCategory(), this.searchQuery());
+        const visibleIds = new Set(matches.map((t) => t.id));
+        cards.forEach((c) => {
+          const tid = c.dataset['topicId'] || '';
+          c.classList.toggle('is-hidden', !visibleIds.has(tid));
+        });
+        Scroll.refresh();
+      };
+      this.applyTopicFiltersCallback = applyTopicFilters;
+
       filterBtns.forEach((btn) => {
         listen(btn, 'click', () => {
           filterBtns.forEach((b) => b.classList.remove('active'));
           btn.classList.add('active');
-          const cat = btn.dataset['cat'] || 'all';
-
-          cards.forEach((c) => {
-            const match = cat === 'all' || c.dataset['cat'] === cat;
-            c.classList.toggle('is-hidden', !match);
-          });
+          const cat = (btn.dataset['cat'] || 'all') as TopicCategoryId;
+          this.selectedCategory.set(cat);
+          applyTopicFilters();
           audio.playTone(850, 0.05, 'sine', 0.03);
-          Scroll.refresh();
         });
       });
 
@@ -991,8 +1072,10 @@ export class CyberneticSiteComponent {
       if (closeBtn) listen(closeBtn, 'click', closeModal);
       if (dismissBtn) listen(dismissBtn, 'click', closeModal);
       if (goToQuizBtn) {
-        listen(goToQuizBtn, 'click', () => {
+        listen(goToQuizBtn, 'click', (e: Event) => {
+          e.preventDefault();
           closeModal();
+          this.navigateTo('quiz');
         });
       }
 
@@ -1002,10 +1085,7 @@ export class CyberneticSiteComponent {
           const titleEl = $('#topicModalTitle');
           const topicTitle = titleEl ? titleEl.textContent?.trim() : 'segurança digital';
           closeModal();
-          const chatSec = document.getElementById('chatbot');
-          if (chatSec) {
-            chatSec.scrollIntoView?.({ behavior: isMotionDisabled() ? 'auto' : 'smooth' });
-          }
+          this.navigateTo('chatbot');
           const chatInput = $('#chatInputText') as HTMLInputElement | null;
           if (chatInput) {
             chatInput.value = `Como me proteger no tema ${topicTitle}? Quais as principais orientações da CyberTech?`;
@@ -1318,6 +1398,7 @@ export class CyberneticSiteComponent {
     initCardFX();
     initButtons();
     Scroll.init();
+    this.refreshScrollCallback = () => Scroll.refresh();
     initRevealObserver();
 
     listen(window, 'load', () => Scroll.refresh());

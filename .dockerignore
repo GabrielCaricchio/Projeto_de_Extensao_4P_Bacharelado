@@ -1,13 +1,9 @@
 **/node_modules
 **/dist
-**/target
 **/.angular
 **/.git
-**/.venv
-**/venv
-**/__pycache__
-**/*.pyc
 **/coverage
 **/.env
 **/.env.*
 !**/.env.example
+.vercel

@@ -95,12 +95,28 @@ test('HTTP server integration: /health, /api/health, /api/chat, 404, 405 and fro
   const legacyHealth = await fetch(`${baseUrl}/health`);
   assert.equal(legacyHealth.status, 200);
 
-  // 2. OPTIONS & 405 em /api/chat
-  const optionsRes = await fetch(`${baseUrl}/api/chat`, { method: 'OPTIONS' });
+  // 2. OPTIONS, CORS & 405 em /api/chat
+  const optionsRes = await fetch(`${baseUrl}/api/chat`, {
+    method: 'OPTIONS',
+    headers: { Origin: 'http://localhost:4200' }
+  });
   assert.equal(optionsRes.status, 204);
+  assert.equal(optionsRes.headers.get('access-control-allow-origin'), 'http://localhost:4200');
+  assert.equal(optionsRes.headers.get('x-content-type-options'), null);
 
   const wrongMethod = await fetch(`${baseUrl}/api/chat`, { method: 'GET' });
   assert.equal(wrongMethod.status, 405);
+
+  // 2b. Mensagem acima do limite retorna orientacao segura
+  const longMsgRes = await fetch(`${baseUrl}/api/chat`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Origin: 'http://localhost:4200' },
+    body: JSON.stringify({ message: 'x'.repeat(1001) })
+  });
+  assert.equal(longMsgRes.status, 200);
+  assert.equal(longMsgRes.headers.get('access-control-allow-origin'), 'http://localhost:4200');
+  const longMsgJson = await longMsgRes.json();
+  assert.match(longMsgJson.reply, /1000 caracteres/i);
 
   // 3. POST /api/chat sem chave retorna indisponibilidade segura
   const chatRes = await fetch(`${baseUrl}/api/chat`, {
@@ -118,17 +134,22 @@ test('HTTP server integration: /health, /api/health, /api/chat, 404, 405 and fro
   const missingApi = await fetch(`${baseUrl}/api/nao-existe`);
   assert.equal(missingApi.status, 404);
 
-  // 5. Rota principal e fallback SPA servem index.html quando build existe
+  // 5. Rota principal, HEAD e fallback SPA servem index.html quando build existe
   const homeRes = await fetch(`${baseUrl}/`);
+  const headHome = await fetch(`${baseUrl}/`, { method: 'HEAD' });
   if (fs.existsSync(DIST_INDEX)) {
     assert.equal(homeRes.status, 200);
+    assert.equal(headHome.status, 200);
     assert.match(homeRes.headers.get('content-type') || '', /text\/html/);
     const html = await homeRes.text();
     assert.match(html, /CyberTech/i);
 
+    const spaMateriais = await fetch(`${baseUrl}/materiais`);
+    assert.equal(spaMateriais.status, 200);
     const spaFallback = await fetch(`${baseUrl}/guia-qualquer`);
     assert.equal(spaFallback.status, 200);
   } else {
     assert.equal(homeRes.status, 503);
+    assert.equal(headHome.status, 503);
   }
 });

@@ -14,10 +14,17 @@ import { FontSizeService } from '../services/font-size.service';
 import { SiteModeService } from '../services/site-mode.service';
 import { QUIZ_QUESTIONS, QuizQuestion, TOPICS_DATA, TopicDetail } from '../core/topics-data';
 import { FAQ_ITEMS, HELP_CHANNELS } from '../core/shared-content';
+import {
+  SECTION_NAV_ITEMS,
+  SiteSection,
+  TOPIC_CATEGORIES,
+  TopicCategoryId,
+  filterTopics
+} from '../core/topic-filter';
 
 export type SimpleTheme = 'light' | 'dark' | 'high-contrast';
 export type SimplePalette = 'blue' | 'sage' | 'amber';
-export type TopicCategory = 'all' | 'golpes' | 'cidadania' | 'ia' | 'defesa';
+export type TopicCategory = TopicCategoryId;
 
 interface SimpleChatMessage {
   id: number;
@@ -49,32 +56,32 @@ const TUTORIAL_STEPS: TutorialStep[] = [
   {
     title: '1. Bem-vindo ao CyberTech Simples',
     summary:
-      'Esta versão foi criada para ser calma, clara e fácil de usar. Não existem animações rápidas nem telas confusas. Você pode navegar clicando com o mouse, tocando na tela ou usando apenas o teclado (tecla Tab para avançar e Enter para confirmar).',
-    tip: 'Você pode usar a tecla Tab para avançar entre os botões e a tecla Enter para abrir ou confirmar qualquer opção.'
+      'Esta versão foi feita para ser calma e fácil de entender. Cada área do site abre separada, sem telas longas ou animações rápidas.',
+    tip: 'Você pode tocar nos cartões grandes da tela inicial ou usar os botões do menu.'
   },
   {
-    title: '2. Ajuste cores, tema e tamanho da letra',
+    title: '2. Abra os 15 guias em Materiais',
     summary:
-      'Logo abaixo do cabeçalho existe a Barra de Acessibilidade. Nela você pode escolher entre Modo Claro, Modo Escuro ou Alto Contraste, trocar a paleta de cores (Azul, Verde ou Âmbar), aumentar ou diminuir o tamanho das letras (A− e A+) e ativar a Fonte de Leitura Fácil.',
-    tip: 'Você também pode ativar o Guia de Leitura (uma faixa que ajuda a acompanhar a linha) e Sublinhar Links.'
+      'Todos os 15 assuntos educativos ficam guardados dentro da área "Materiais". Lá você pode buscar por palavra, escolher uma categoria e voltar para o Início quando quiser.',
+    tip: 'Use o botão "Voltar ao Início" sempre que quiser mudar de área.'
   },
   {
-    title: '3. Leia os 15 guias educativos',
+    title: '3. Ajuste tema, letra e conforto visual',
     summary:
-      'Na seção de Temas de Segurança, use os botões de filtro para ver todos os 15 assuntos ou escolher uma categoria. Ao clicar em qualquer cartão, uma janela se abre com explicações simples, sinais de alerta e o que fazer se algo acontecer.',
-    tip: 'Dentro do guia, você pode clicar em "Perguntar ao CyberBot" ou em "Praticar no Quiz".'
+      'Logo abaixo do cabeçalho ficam os botões rápidos de Tema (Claro ou Escuro) e Tamanho da Letra (A− e A+). Em "Mais ajustes", você encontra Alto Contraste, cores e Fonte Fácil.',
+    tip: 'Suas escolhas ficam salvas automaticamente neste aparelho.'
   },
   {
     title: '4. Tire dúvidas com o CyberBot',
     summary:
-      'O CyberBot é o nosso assistente educativo ligado à mesma inteligência da plataforma CyberTech. Você pode clicar em uma das perguntas prontas ou digitar sua própria dúvida em linguagem simples e apertar Enter.',
+      'Na área "CyberBot", você pode clicar em uma pergunta pronta ou escrever sua dúvida com suas próprias palavras e apertar Enviar.',
     tip: 'Nunca digite senhas reais, documentos ou dados pessoais no bate-papo.'
   },
   {
-    title: '5. Pratique no Quiz e acesse Canais de Ajuda',
+    title: '5. Pratique no Quiz e acesse Ajuda',
     summary:
-      'Mais abaixo você encontra um Quiz com 10 situações do dia a dia, respostas para Perguntas Frequentes e os links oficiais de ajuda gratuita no Brasil (SaferNet, Disque 100 e Cartilha CERT.br).',
-    tip: 'Este tutorial pode ser aberto novamente a qualquer momento pelo botão "Tutorial de uso" na barra superior.'
+      'Nas áreas "Quiz", "Dúvidas" e "Ajuda", você treina situações do dia a dia e encontra canais gratuitos e oficiais no Brasil (SaferNet, Disque 100 e CERT.br).',
+    tip: 'Você pode abrir este tutorial novamente a qualquer momento pelo botão "Tutorial".'
   }
 ];
 
@@ -96,11 +103,16 @@ const QUICK_PROMPTS = [
 export class SimpleSiteComponent {
   private readonly chat = inject(ChatService);
   private readonly fontSize = inject(FontSizeService);
-  private readonly siteMode = inject(SiteModeService);
+  readonly siteMode = inject(SiteModeService);
   private readonly destroyRef = inject(DestroyRef);
 
   private readonly chatFeedRef = viewChild<ElementRef<HTMLElement>>('simpleChatFeed');
   private readonly chatInputRef = viewChild<ElementRef<HTMLInputElement>>('simpleChatInput');
+
+  readonly activeSection = this.siteMode.activeSection;
+  readonly navItems = SECTION_NAV_ITEMS;
+  readonly homeShortcuts = SECTION_NAV_ITEMS.filter((item) => item.id !== 'home');
+  readonly mobileDockItems = SECTION_NAV_ITEMS.filter((item) => item.id !== 'faq');
 
   readonly theme = signal<SimpleTheme>('light');
   readonly palette = signal<SimplePalette>('blue');
@@ -111,29 +123,24 @@ export class SimpleSiteComponent {
   readonly readingGuideY = signal<number>(240);
 
   readonly mobileMenuOpen = signal<boolean>(false);
+  readonly settingsOpen = signal<boolean>(false);
   readonly shortcutsModalOpen = signal<boolean>(false);
 
-  // Tutorial interativo inicial
+  // Tutorial interativo (automático apenas na primeira visita)
   readonly tutorialOpen = signal<boolean>(false);
   readonly tutorialStepIndex = signal<number>(0);
   readonly tutorialSteps = TUTORIAL_STEPS;
   readonly currentTutorialStep = computed(() => this.tutorialSteps[this.tutorialStepIndex()]);
 
-  // Temas e filtro
+  // Materiais (15 guias com busca e filtro por categoria)
   readonly selectedCategory = signal<TopicCategory>('all');
-  readonly categories: Array<{ id: TopicCategory; label: string }> = [
-    { id: 'all', label: 'Todos os temas (15)' },
-    { id: 'golpes', label: 'Golpes e ameaças' },
-    { id: 'cidadania', label: 'Cidadania e redes' },
-    { id: 'ia', label: 'IA e estudos' },
-    { id: 'defesa', label: 'Senhas e defesa' }
-  ];
+  readonly searchQuery = signal<string>('');
+  readonly categories = TOPIC_CATEGORIES;
+  readonly totalTopicsCount = TOPICS_DATA.length;
 
-  readonly filteredTopics = computed<TopicDetail[]>(() => {
-    const cat = this.selectedCategory();
-    if (cat === 'all') return TOPICS_DATA;
-    return TOPICS_DATA.filter((t) => t.category === cat);
-  });
+  readonly filteredTopics = computed<TopicDetail[]>(() =>
+    filterTopics(TOPICS_DATA, this.selectedCategory(), this.searchQuery())
+  );
 
   readonly activeTopic = signal<TopicDetail | null>(null);
 
@@ -180,13 +187,15 @@ export class SimpleSiteComponent {
   readonly canIncreaseFont = computed(() => this.fontSize.canIncrease());
 
   private lastFocusedBeforeModal: HTMLElement | null = null;
+  private lastHandledTutorialTrigger = 0;
 
   constructor() {
     this.loadPreferences();
 
     effect(() => {
       const trigger = this.siteMode.tutorialTriggerCount();
-      if (trigger > 0) {
+      if (trigger > this.lastHandledTutorialTrigger) {
+        this.lastHandledTutorialTrigger = trigger;
         this.openTutorial();
       }
     });
@@ -220,6 +229,15 @@ export class SimpleSiteComponent {
         delete document.body.dataset['simplePalette'];
       });
     });
+  }
+
+  navigateTo(section: SiteSection): void {
+    this.mobileMenuOpen.set(false);
+    this.siteMode.navigateTo(section);
+  }
+
+  toggleSettingsPanel(): void {
+    this.settingsOpen.update((open) => !open);
   }
 
   private loadPreferences(): void {
@@ -304,7 +322,9 @@ export class SimpleSiteComponent {
 
   // Tutorial controls
   openTutorial(): void {
-    this.lastFocusedBeforeModal = document.activeElement as HTMLElement | null;
+    this.mobileMenuOpen.set(false);
+    this.lastFocusedBeforeModal =
+      typeof document !== 'undefined' ? (document.activeElement as HTMLElement | null) : null;
     this.tutorialStepIndex.set(0);
     this.tutorialOpen.set(true);
   }
@@ -330,16 +350,22 @@ export class SimpleSiteComponent {
   toggleShortcutsModal(open?: boolean): void {
     const next = open ?? !this.shortcutsModalOpen();
     if (next) {
-      this.lastFocusedBeforeModal = document.activeElement as HTMLElement | null;
+      this.lastFocusedBeforeModal =
+        typeof document !== 'undefined' ? (document.activeElement as HTMLElement | null) : null;
     } else {
       this.restoreFocus();
     }
     this.shortcutsModalOpen.set(next);
   }
 
-  // Topic category filter + keyboard navigation
+  // Materiais filter + search
   selectCategory(cat: TopicCategory): void {
     this.selectedCategory.set(cat);
+  }
+
+  resetMaterialsFilters(): void {
+    this.selectedCategory.set('all');
+    this.searchQuery.set('');
   }
 
   onCategoryKeydown(event: KeyboardEvent, index: number): void {
@@ -354,7 +380,8 @@ export class SimpleSiteComponent {
   }
 
   openTopicGuide(topic: TopicDetail): void {
-    this.lastFocusedBeforeModal = document.activeElement as HTMLElement | null;
+    this.lastFocusedBeforeModal =
+      typeof document !== 'undefined' ? (document.activeElement as HTMLElement | null) : null;
     this.activeTopic.set(topic);
   }
 
@@ -364,20 +391,17 @@ export class SimpleSiteComponent {
   }
 
   askBotAboutTopic(topic: TopicDetail): void {
-    this.closeTopicGuide();
+    this.activeTopic.set(null);
     this.chatInput.set(`Como me proteger no tema ${topic.title}? Quais as principais orientações da CyberTech?`);
+    this.navigateTo('chatbot');
     setTimeout(() => {
-      const chatSec = document.getElementById('simple-chatbot');
-      chatSec?.scrollIntoView?.({ behavior: 'auto' });
       this.chatInputRef()?.nativeElement?.focus();
     }, 30);
   }
 
   goToQuizFromModal(): void {
-    this.closeTopicGuide();
-    setTimeout(() => {
-      document.getElementById('simple-quiz')?.scrollIntoView?.({ behavior: 'auto' });
-    }, 30);
+    this.activeTopic.set(null);
+    this.navigateTo('quiz');
   }
 
   // Chatbot (/api/chat)
@@ -514,7 +538,7 @@ export class SimpleSiteComponent {
     if (score >= Math.ceil(total * 0.6)) {
       return 'Muito bem! Você acertou a maioria das situações. Vale revisar alguns guias educativos para ficar ainda mais seguro.';
     }
-    return 'Bom começo! Recomendamos ler os guias educativos acima com calma e tentar o quiz novamente.';
+    return 'Bom começo! Recomendamos ler os guias educativos em Materiais com calma e tentar o quiz novamente.';
   }
 
   // FAQ
@@ -544,6 +568,10 @@ export class SimpleSiteComponent {
         this.toggleShortcutsModal(false);
         return;
       }
+      if (this.settingsOpen()) {
+        this.settingsOpen.set(false);
+        return;
+      }
       if (this.mobileMenuOpen()) {
         this.mobileMenuOpen.set(false);
         return;
@@ -564,20 +592,18 @@ export class SimpleSiteComponent {
     }
 
     if (event.altKey) {
-      const targetMap: Record<string, string> = {
-        '1': 'simple-hero',
-        '2': 'simple-temas',
-        '3': 'simple-chatbot',
-        '4': 'simple-quiz',
-        '5': 'simple-faq',
-        '6': 'simple-ajuda'
+      const targetMap: Record<string, SiteSection> = {
+        '1': 'home',
+        '2': 'materiais',
+        '3': 'chatbot',
+        '4': 'quiz',
+        '5': 'faq',
+        '6': 'ajuda'
       };
-      const sectionId = targetMap[event.key];
-      if (sectionId) {
+      const section = targetMap[event.key];
+      if (section) {
         event.preventDefault();
-        const el = document.getElementById(sectionId);
-        el?.scrollIntoView?.({ behavior: 'auto' });
-        el?.focus?.();
+        this.navigateTo(section);
       } else if (event.key.toLowerCase() === 't') {
         event.preventDefault();
         this.openTutorial();
@@ -587,6 +613,7 @@ export class SimpleSiteComponent {
 
   backToLockScreen(): void {
     this.mobileMenuOpen.set(false);
+    this.settingsOpen.set(false);
     this.activeTopic.set(null);
     this.tutorialOpen.set(false);
     this.shortcutsModalOpen.set(false);

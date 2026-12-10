@@ -3,7 +3,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import dotenv from 'dotenv';
-import { getHealthPayload, handleChatMessage } from '../lib/cyberbot.mjs';
+import { applyCorsHeaders, getHealthPayload, handleChatMessage } from '../lib/cyberbot.mjs';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -37,7 +37,8 @@ function sendJson(res, statusCode, data) {
   const payload = JSON.stringify(data);
   res.writeHead(statusCode, {
     'Content-Type': 'application/json; charset=utf-8',
-    'Content-Length': Buffer.byteLength(payload)
+    'Content-Length': Buffer.byteLength(payload),
+    'X-Content-Type-Options': 'nosniff'
   });
   res.end(payload);
 }
@@ -79,7 +80,8 @@ function serveFile(res, filePath, method) {
   const stat = fs.statSync(filePath);
   res.writeHead(200, {
     'Content-Type': contentType,
-    'Content-Length': stat.size
+    'Content-Length': stat.size,
+    'X-Content-Type-Options': 'nosniff'
   });
   if (method === 'HEAD') {
     res.end();
@@ -100,12 +102,29 @@ export const server = http.createServer(async (req, res) => {
     return;
   }
 
-  if (method === 'GET' && (pathname === '/health' || pathname === '/api/health')) {
+  if (pathname === '/health' || pathname === '/api/health') {
+    applyCorsHeaders(req, res);
+    if (method === 'OPTIONS') {
+      res.writeHead(204, { Allow: 'GET, HEAD, OPTIONS' });
+      res.end();
+      return;
+    }
+    if (method !== 'GET' && method !== 'HEAD') {
+      res.setHeader('Allow', 'GET, HEAD');
+      sendJson(res, 405, { error: 'Method not allowed' });
+      return;
+    }
+    if (method === 'HEAD') {
+      res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8', 'X-Content-Type-Options': 'nosniff' });
+      res.end();
+      return;
+    }
     sendJson(res, 200, getHealthPayload());
     return;
   }
 
   if (pathname === '/api/chat') {
+    applyCorsHeaders(req, res);
     if (method === 'OPTIONS') {
       res.writeHead(204, { Allow: 'POST, OPTIONS' });
       res.end();

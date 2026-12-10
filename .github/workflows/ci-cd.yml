@@ -142,4 +142,6 @@ jobs:
           set -euo pipefail
           curl --fail --silent --show-error --retry 4 --retry-delay 5 https://cybertech4p.vercel.app/api/health
           echo ""
+          curl --fail --silent --show-error --retry 4 --retry-delay 5 https://cybertech4p.vercel.app/health
+          echo ""
           curl --fail --silent --show-error --retry 4 --retry-delay 5 -o /dev/null https://cybertech4p.vercel.app/

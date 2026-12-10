@@ -6,9 +6,10 @@ import { App } from './app';
 import { QUIZ_QUESTIONS, TOPICS_DATA } from './core/topics-data';
 import { FONT_SCALE_LEVELS, FONT_SCALE_STORAGE_KEY } from './services/font-size.service';
 import { CYBER_APPEARANCE_STORAGE_KEY, CYBER_STATIC_STORAGE_KEY } from './services/theme.service';
+import { SIMPLE_TUTORIAL_SEEN_KEY } from './services/site-mode.service';
 import { HELP_CHANNELS } from './core/shared-content';
 
-describe('App (Dual Experience: Mode Selector, Cybernetic & Simple)', () => {
+describe('App (Dual Experience: Mode Selector, Focused Navigation, Cybernetic & Simple)', () => {
   let fixture: ComponentFixture<App>;
   let compiled: HTMLElement;
   let httpMock: HttpTestingController;
@@ -45,6 +46,7 @@ describe('App (Dual Experience: Mode Selector, Cybernetic & Simple)', () => {
     localStorage.removeItem(FONT_SCALE_STORAGE_KEY);
     localStorage.removeItem(CYBER_APPEARANCE_STORAGE_KEY);
     localStorage.removeItem(CYBER_STATIC_STORAGE_KEY);
+    localStorage.removeItem(SIMPLE_TUTORIAL_SEEN_KEY);
     localStorage.removeItem('cybertech-simple-prefs');
     document.documentElement.style.removeProperty('--font-scale');
 
@@ -73,21 +75,37 @@ describe('App (Dual Experience: Mode Selector, Cybernetic & Simple)', () => {
     expect(compiled.querySelector('#chooseCyberModeBtn')).toBeTruthy();
   });
 
-  it('unlocks cybernetic site when chosen and renders brand logo and official sections', () => {
+  it('unlocks cybernetic site on focused home view without dumping 15 cards or duplicate header buttons', () => {
     enterCyberneticMode();
     expect(compiled.querySelector('#modeLockScreen')).toBeNull();
     expect(compiled.querySelector('.brand-name')?.textContent).toContain('CyberTech');
-    expect(compiled.querySelector('#hero')).toBeTruthy();
-    expect(compiled.querySelector('#ameacas')).toBeTruthy();
-    expect(compiled.querySelector('#chatbot')).toBeTruthy();
-    expect(compiled.querySelector('#quiz')).toBeTruthy();
-    expect(compiled.querySelector('#faq')).toBeTruthy();
-    expect(compiled.querySelector('#canaisAjuda')).toBeTruthy();
-    expect(compiled.querySelector('#topicModal')).toBeTruthy();
+
+    // Home is active; Materiais, Chatbot, Quiz, FAQ and Ajuda start hidden until selected
+    expect(compiled.querySelector('#hero')?.hasAttribute('hidden')).toBe(false);
+    expect(compiled.querySelector('#ameacas')?.hasAttribute('hidden')).toBe(true);
+    expect(compiled.querySelector('#chatbot')?.hasAttribute('hidden')).toBe(true);
+    expect(compiled.querySelector('#quiz')?.hasAttribute('hidden')).toBe(true);
+    expect(compiled.querySelector('#faq')?.hasAttribute('hidden')).toBe(true);
+    expect(compiled.querySelector('#canaisAjuda')?.hasAttribute('hidden')).toBe(true);
+
+    // Home shows 5 quick portals
+    expect(compiled.querySelectorAll('.cyber-hub-card').length).toBe(5);
+
+    // Duplicate header buttons removed to prevent overlap
+    expect(compiled.querySelector('#headerChatbotBtn')).toBeNull();
+    expect(compiled.querySelector('#headerExploreBtn')).toBeNull();
+    expect(compiled.querySelector('#headerContactBtn')).toBeNull();
+    expect(compiled.querySelector('#cyberHudToggleBtn')).toBeTruthy();
   });
 
-  it('maps every threat card topicId in cybernetic mode to TOPICS_DATA', () => {
+  it('opens Materiais on click, maps 15 cards, filters by category and search, and navigates back to Home', () => {
     enterCyberneticMode();
+    compiled.querySelector<HTMLButtonElement>('#cyberHubCard-materiais')!.click();
+    fixture.detectChanges();
+
+    expect(compiled.querySelector('#ameacas')?.hasAttribute('hidden')).toBe(false);
+    expect(compiled.querySelector('#hero')?.hasAttribute('hidden')).toBe(true);
+
     const cards = Array.from(compiled.querySelectorAll<HTMLElement>('.threat-card[data-topic-id]'));
     expect(cards.length).toBe(TOPICS_DATA.length);
 
@@ -95,55 +113,75 @@ describe('App (Dual Experience: Mode Selector, Cybernetic & Simple)', () => {
     for (const card of cards) {
       expect(dataIds.has(card.dataset['topicId'] || '')).toBe(true);
     }
-  });
 
-  it('filters topic cards by category in cybernetic mode', () => {
-    enterCyberneticMode();
-    const golpesBtn = compiled.querySelector<HTMLButtonElement>('.topic-filter-btn[data-cat="golpes"]');
-    const allBtn = compiled.querySelector<HTMLButtonElement>('.topic-filter-btn[data-cat="all"]');
-    const cards = Array.from(compiled.querySelectorAll<HTMLElement>('.threat-card[data-cat]'));
-
-    golpesBtn!.click();
-    expect(golpesBtn!.classList.contains('active')).toBe(true);
-    expect(allBtn!.classList.contains('active')).toBe(false);
-
+    // Category filter
+    const golpesBtn = compiled.querySelector<HTMLButtonElement>('.topic-filter-btn[data-cat="golpes"]')!;
+    const allBtn = compiled.querySelector<HTMLButtonElement>('.topic-filter-btn[data-cat="all"]')!;
+    golpesBtn.click();
+    fixture.detectChanges();
+    expect(golpesBtn.classList.contains('active')).toBe(true);
     const visibleGolpes = cards.filter((c) => !c.classList.contains('is-hidden'));
     expect(visibleGolpes.length).toBeGreaterThan(0);
     expect(visibleGolpes.every((c) => c.dataset['cat'] === 'golpes')).toBe(true);
 
-    allBtn!.click();
+    allBtn.click();
+    fixture.detectChanges();
     expect(cards.every((c) => !c.classList.contains('is-hidden'))).toBe(true);
+
+    // Accent-insensitive text search
+    const searchInput = compiled.querySelector<HTMLInputElement>('#cyberTopicSearch')!;
+    searchInput.value = 'phishing';
+    searchInput.dispatchEvent(new Event('input'));
+    fixture.detectChanges();
+    const visibleSearch = cards.filter((c) => !c.classList.contains('is-hidden'));
+    expect(visibleSearch.some((c) => c.dataset['topicId'] === 'phishing')).toBe(true);
+    expect(visibleSearch.length).toBeLessThan(TOPICS_DATA.length);
+
+    // Back button returns to Home
+    compiled.querySelector<HTMLButtonElement>('#cyberBackToHomeFromMateriais')!.click();
+    fixture.detectChanges();
+    expect(compiled.querySelector('#hero')?.hasAttribute('hidden')).toBe(false);
+    expect(compiled.querySelector('#ameacas')?.hasAttribute('hidden')).toBe(true);
   });
 
-  it('opens topic modal in cybernetic mode, closes on Escape, and pre-fills chatbot prompt', () => {
+  it('opens topic modal in cybernetic mode, closes on Escape, and switches to chatbot view when asking CyberBot', () => {
     enterCyberneticMode();
-    const phishingCard = compiled.querySelector<HTMLElement>('.threat-card[data-topic-id="phishing"]');
-    const openBtn = phishingCard?.querySelector<HTMLButtonElement>('.btn-open-topic-guide');
-    const modal = compiled.querySelector<HTMLElement>('#topicModal');
-    const closeBtn = compiled.querySelector<HTMLButtonElement>('#closeTopicModalBtn');
-    const askBotBtn = compiled.querySelector<HTMLButtonElement>('#btnAskBotAboutTopic');
-    const chatInput = compiled.querySelector<HTMLInputElement>('#chatInputText');
+    compiled.querySelector<HTMLButtonElement>('#cyberNav-materiais')!.click();
+    fixture.detectChanges();
 
-    openBtn!.click();
-    expect(modal!.classList.contains('open')).toBe(true);
+    const phishingCard = compiled.querySelector<HTMLElement>('.threat-card[data-topic-id="phishing"]')!;
+    const openBtn = phishingCard.querySelector<HTMLButtonElement>('.btn-open-topic-guide')!;
+    const modal = compiled.querySelector<HTMLElement>('#topicModal')!;
+    const closeBtn = compiled.querySelector<HTMLButtonElement>('#closeTopicModalBtn')!;
+    const askBotBtn = compiled.querySelector<HTMLButtonElement>('#btnAskBotAboutTopic')!;
+    const chatInput = compiled.querySelector<HTMLInputElement>('#chatInputText')!;
+
+    openBtn.click();
+    expect(modal.classList.contains('open')).toBe(true);
     expect(compiled.querySelector('#topicModalTitle')?.textContent).toContain('Phishing');
 
-    closeBtn!.click();
-    expect(modal!.classList.contains('open')).toBe(false);
+    closeBtn.click();
+    expect(modal.classList.contains('open')).toBe(false);
 
-    phishingCard!.click();
-    expect(modal!.classList.contains('open')).toBe(true);
+    phishingCard.click();
+    expect(modal.classList.contains('open')).toBe(true);
     document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
-    expect(modal!.classList.contains('open')).toBe(false);
+    expect(modal.classList.contains('open')).toBe(false);
 
-    phishingCard!.click();
-    askBotBtn!.click();
-    expect(modal!.classList.contains('open')).toBe(false);
-    expect(chatInput?.value).toContain('Phishing');
+    phishingCard.click();
+    askBotBtn.click();
+    fixture.detectChanges();
+    expect(modal.classList.contains('open')).toBe(false);
+    expect(compiled.querySelector('#chatbot')?.hasAttribute('hidden')).toBe(false);
+    expect(chatInput.value).toContain('Phishing');
   });
 
   it('runs through the interactive quiz in cybernetic mode', () => {
     enterCyberneticMode();
+    compiled.querySelector<HTMLButtonElement>('#cyberNav-quiz')!.click();
+    fixture.detectChanges();
+
+    expect(compiled.querySelector('#quiz')?.hasAttribute('hidden')).toBe(false);
     const stepIndicator = compiled.querySelector('#quizStepIndicator');
     const scoreText = compiled.querySelector('#quizScoreText');
     const nextBtn = compiled.querySelector<HTMLButtonElement>('#quizNextBtn');
@@ -175,19 +213,33 @@ describe('App (Dual Experience: Mode Selector, Cybernetic & Simple)', () => {
     expect(scoreText?.textContent).toBe(`PONTUAÇÃO: 0 / ${QUIZ_QUESTIONS.length}`);
   });
 
-  it('toggles FAQ accordion, HUD audio, font scale, and chatbot in cybernetic mode', () => {
+  it('toggles FAQ accordion, HUD settings panel, font scale, and chatbot in cybernetic mode', () => {
     enterCyberneticMode();
+
+    compiled.querySelector<HTMLButtonElement>('#cyberNav-faq')!.click();
+    fixture.detectChanges();
     const items = Array.from(compiled.querySelectorAll<HTMLElement>('.faq-item'));
     expect(items.length).toBe(6);
     items[1].querySelector<HTMLButtonElement>('.faq-trigger')!.click();
     expect(items[1].classList.contains('active')).toBe(true);
     expect(items[0].classList.contains('active')).toBe(false);
 
+    // HUD opens via Ajustes button so it never overlaps cards on scroll
+    const hud = compiled.querySelector<HTMLElement>('#tacticalHud')!;
+    expect(hud.classList.contains('is-open')).toBe(false);
+    compiled.querySelector<HTMLButtonElement>('#cyberHudToggleBtn')!.click();
+    fixture.detectChanges();
+    expect(hud.classList.contains('is-open')).toBe(true);
+
     const inc = compiled.querySelector<HTMLButtonElement>('#fontIncreaseBtn')!;
     const value = compiled.querySelector('#fontSizeValue')!;
     inc.click();
     expect(value.textContent).toBe('113%');
     expect(FONT_SCALE_LEVELS.length).toBeGreaterThan(2);
+
+    compiled.querySelector<HTMLButtonElement>('#cyberBottomNav-chatbot')!.click();
+    fixture.detectChanges();
+    expect(compiled.querySelector('#chatbot')?.hasAttribute('hidden')).toBe(false);
 
     const chatForm = compiled.querySelector<HTMLFormElement>('#chatForm')!;
     const chatInput = compiled.querySelector<HTMLInputElement>('#chatInputText')!;
@@ -203,7 +255,7 @@ describe('App (Dual Experience: Mode Selector, Cybernetic & Simple)', () => {
     expect(compiled.querySelector('#chatMessagesFeed')?.innerHTML).toContain('<strong>Phishing</strong>');
   });
 
-  it('enters Simple Mode with automatic beginner tutorial and allows stepping/closing', () => {
+  it('enters Simple Mode with first-visit-only tutorial and clean Home without 15 cards dumped', () => {
     enterSimpleMode();
     expect(compiled.querySelector('#modeLockScreen')).toBeNull();
     expect(compiled.querySelector('.simple-brand-name')?.textContent).toContain('CyberTech');
@@ -218,9 +270,42 @@ describe('App (Dual Experience: Mode Selector, Cybernetic & Simple)', () => {
     compiled.querySelector<HTMLButtonElement>('#closeTutorialBtn')!.click();
     fixture.detectChanges();
     expect(compiled.querySelector('#simpleTutorialModal')).toBeNull();
+
+    // Home is clean with 5 shortcuts and 0 topic cards until Materiais is clicked
+    expect(compiled.querySelectorAll('.simple-hub-card').length).toBe(5);
+    expect(compiled.querySelectorAll('.simple-topic-card').length).toBe(0);
+
+    // Returning and entering Simple Mode a second time does not auto-open tutorial
+    compiled.querySelector<HTMLButtonElement>('#simpleBackToLockBtn')!.click();
+    fixture.detectChanges();
+    enterSimpleMode();
+    expect(compiled.querySelector('#simpleTutorialModal')).toBeNull();
   });
 
-  it('supports Light/Dark/High-Contrast themes, palettes, accessibility toggles, and keeps Simple Mode isolated from Cybernetic button', () => {
+  it('navigates into Materiais in Simple Mode, filters by category & search, and returns to Home', () => {
+    enterSimpleMode();
+    compiled.querySelector<HTMLButtonElement>('#closeTutorialBtn')?.click();
+    fixture.detectChanges();
+
+    compiled.querySelector<HTMLButtonElement>('#simpleHubCard-materiais')!.click();
+    fixture.detectChanges();
+
+    expect(compiled.querySelectorAll('.simple-topic-card').length).toBe(TOPICS_DATA.length);
+
+    const searchInput = compiled.querySelector<HTMLInputElement>('#simpleTopicSearch')!;
+    searchInput.value = 'pix';
+    searchInput.dispatchEvent(new Event('input'));
+    fixture.detectChanges();
+    expect(compiled.querySelectorAll('.simple-topic-card').length).toBeLessThan(TOPICS_DATA.length);
+    expect(compiled.textContent).toContain('Golpes Digitais');
+
+    compiled.querySelector<HTMLButtonElement>('#simpleBackToHomeFromMateriais')!.click();
+    fixture.detectChanges();
+    expect(compiled.querySelector('#simple-hero')).toBeTruthy();
+    expect(compiled.querySelectorAll('.simple-topic-card').length).toBe(0);
+  });
+
+  it('supports Light/Dark/High-Contrast themes, palettes, expandable settings, and isolates Simple Mode', () => {
     enterSimpleMode();
     compiled.querySelector<HTMLButtonElement>('#closeTutorialBtn')?.click();
     fixture.detectChanges();
@@ -231,6 +316,12 @@ describe('App (Dual Experience: Mode Selector, Cybernetic & Simple)', () => {
     compiled.querySelector<HTMLButtonElement>('#simpleThemeDarkBtn')!.click();
     fixture.detectChanges();
     expect(root.getAttribute('data-theme')).toBe('dark');
+
+    // Open expandable settings panel for advanced reading options
+    expect(compiled.querySelector('#simpleSettingsPanel')).toBeNull();
+    compiled.querySelector<HTMLButtonElement>('#simpleMoreSettingsBtn')!.click();
+    fixture.detectChanges();
+    expect(compiled.querySelector('#simpleSettingsPanel')).toBeTruthy();
 
     compiled.querySelector<HTMLButtonElement>('#simpleThemeContrastBtn')!.click();
     fixture.detectChanges();
@@ -248,13 +339,15 @@ describe('App (Dual Experience: Mode Selector, Cybernetic & Simple)', () => {
     expect(root.classList.contains('is-wide-spacing')).toBe(true);
     expect(root.classList.contains('is-underline-links')).toBe(true);
 
-    // Verifica todos os 15 tópicos, 4 canais de ajuda e ausência de botão para Modo Cibernético
-    expect(compiled.querySelectorAll('.simple-topic-card').length).toBe(TOPICS_DATA.length);
+    expect(compiled.querySelector('.simple-kicker')?.textContent).not.toContain('Escolas');
+
+    // Check Help section displays all 4 channels and Simple Mode stays isolated
+    compiled.querySelector<HTMLButtonElement>('#simpleNav-ajuda')!.click();
+    fixture.detectChanges();
     expect(compiled.querySelectorAll('.simple-help-card').length).toBe(HELP_CHANNELS.length);
     expect(compiled.querySelector('#simpleSwitchToCyberBtn')).toBeNull();
     expect(compiled.textContent).not.toContain('Modo Cibernético');
     expect(compiled.querySelector('.simple-footer')?.textContent).not.toContain('Escolas');
-    expect(compiled.querySelector('.simple-kicker')?.textContent).not.toContain('Escolas');
   });
 
   it('does not render browser voice synthesis buttons in Simple Mode', () => {
@@ -273,6 +366,9 @@ describe('App (Dual Experience: Mode Selector, Cybernetic & Simple)', () => {
   it('connects Simple Mode CyberBot to /api/chat, shows "Funcionamento indisponível" without API, and runs the quiz', () => {
     enterSimpleMode();
     compiled.querySelector<HTMLButtonElement>('#closeTutorialBtn')?.click();
+    fixture.detectChanges();
+
+    compiled.querySelector<HTMLButtonElement>('#simpleBottomNav-chatbot')!.click();
     fixture.detectChanges();
 
     const chatForm = compiled.querySelector<HTMLFormElement>('#simpleChatForm')!;
@@ -313,7 +409,9 @@ describe('App (Dual Experience: Mode Selector, Cybernetic & Simple)', () => {
     fixture.detectChanges();
     expect(compiled.querySelector('#simpleChatFeed')?.textContent).toContain('Funcionamento indisponível');
 
-    // Testa Quiz no modo simples
+    // Navega para Quiz no modo simples
+    compiled.querySelector<HTMLButtonElement>('#simpleBottomNav-quiz')!.click();
+    fixture.detectChanges();
     const firstOpt = compiled.querySelector<HTMLButtonElement>('.simple-quiz-option')!;
     firstOpt.click();
     fixture.detectChanges();
@@ -325,6 +423,9 @@ describe('App (Dual Experience: Mode Selector, Cybernetic & Simple)', () => {
     enterCyberneticMode();
     expect(compiled.querySelector('#switchToSimpleBtn')).toBeNull();
     expect(compiled.querySelector('#mobileSwitchToSimpleBtn')).toBeNull();
+
+    compiled.querySelector<HTMLButtonElement>('#cyberNav-chatbot')!.click();
+    fixture.detectChanges();
 
     const chatForm = compiled.querySelector<HTMLFormElement>('#chatForm')!;
     const chatInput = compiled.querySelector<HTMLInputElement>('#chatInputText')!;
@@ -360,7 +461,7 @@ describe('App (Dual Experience: Mode Selector, Cybernetic & Simple)', () => {
     expect(compiled.querySelector('#modeLockScreen')).toBeTruthy();
   });
 
-  it('toggles white cybernetic theme and live static mode from HUD dock, removes Groq status line, and keeps Simple Mode isolated', () => {
+  it('toggles white cybernetic theme and live static mode from Ajustes panel, removes Groq status line, and keeps Simple Mode isolated', () => {
     enterCyberneticMode();
 
     const headerText = compiled.querySelector('.chatbot-hud-header')?.textContent || '';
@@ -370,6 +471,10 @@ describe('App (Dual Experience: Mode Selector, Cybernetic & Simple)', () => {
 
     const heroWords = compiled.querySelectorAll('#heroTitle .ht-accent .ht-word');
     expect(heroWords.length).toBe(7);
+
+    // Open Ajustes panel
+    compiled.querySelector<HTMLButtonElement>('#cyberHudToggleBtn')!.click();
+    fixture.detectChanges();
 
     const appearanceBtn = compiled.querySelector<HTMLButtonElement>('#appearanceToggleBtn')!;
     const appearanceText = compiled.querySelector('#appearanceStatusText')!;

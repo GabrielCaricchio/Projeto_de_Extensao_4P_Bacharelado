@@ -6,7 +6,7 @@
   "outputDirectory": "front-end/dist/front-end/browser",
   "functions": {
     "api/*.mjs": {
-      "includeFiles": "chatbot/conteudo_educativo.txt"
+      "includeFiles": "data/conteudo_educativo.txt"
     }
   },
   "rewrites": [

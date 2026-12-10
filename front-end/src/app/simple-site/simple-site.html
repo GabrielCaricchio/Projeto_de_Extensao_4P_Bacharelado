@@ -15,15 +15,15 @@
   <!-- Links de salto rápido para navegação por teclado -->
   <nav class="skip-links" aria-label="Atalhos de navegação rápida">
     <a href="#simple-main" class="skip-link-item">Pular para o conteúdo principal</a>
-    <a href="#simple-temas" class="skip-link-item">Pular para os 15 temas</a>
-    <a href="#simple-chatbot" class="skip-link-item">Pular para o CyberBot</a>
-    <a href="#simple-ajuda" class="skip-link-item">Pular para canais de ajuda</a>
   </nav>
 
-  <!-- Cabeçalho Minimalista (Contrato 3 zonas, 1 linha) -->
+  <!-- Cabeçalho Minimalista (1 linha limpa sem sobreposição) -->
   <header class="simple-header">
     <div class="simple-container simple-header-inner">
-      <a href="#simple-hero" class="simple-brand" aria-label="CyberTech — voltar ao início">
+      <button type="button"
+              class="simple-brand"
+              aria-label="CyberTech — ir para o início"
+              (click)="navigateTo('home')">
         <svg class="simple-logo-svg" viewBox="0 0 36 36" fill="none" aria-hidden="true">
           <path d="M18 3L5 8.5V17.5C5 25.5 10.5 31 18 33.5C25.5 31 31 25.5 31 17.5V8.5L18 3Z"
                 stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/>
@@ -31,41 +31,61 @@
                 stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
         </svg>
         <span class="simple-brand-name">CyberTech</span>
-      </a>
+      </button>
 
       <nav class="simple-nav" aria-label="Navegação principal">
-        <a href="#simple-temas" class="simple-nav-link">Temas</a>
-        <a href="#simple-chatbot" class="simple-nav-link">CyberBot</a>
-        <a href="#simple-quiz" class="simple-nav-link">Quiz</a>
-        <a href="#simple-faq" class="simple-nav-link">Dúvidas</a>
-        <a href="#simple-ajuda" class="simple-nav-link">Ajuda</a>
+        @for (item of navItems; track item.id) {
+          <button type="button"
+                  [id]="'simpleNav-' + item.id"
+                  class="simple-nav-link"
+                  [class.is-active]="activeSection() === item.id"
+                  [attr.aria-current]="activeSection() === item.id ? 'page' : null"
+                  (click)="navigateTo(item.id)">
+            {{ item.label }}
+          </button>
+        }
         <button type="button"
                 id="simpleBackToLockBtn"
                 class="simple-nav-lock-btn"
-                aria-label="Voltar para a tela de bloqueio para escolher o site"
+                aria-label="Voltar para a tela de seleção de versão do site"
                 (click)="backToLockScreen()">
-          Tela de seleção
+          Trocar modo
         </button>
       </nav>
 
       <div class="simple-header-actions">
         <button type="button"
+                id="simpleMobileBackBtnQuick"
+                class="simple-nav-lock-btn"
+                aria-label="Voltar para a tela de seleção"
+                (click)="backToLockScreen()">
+          Trocar modo
+        </button>
+        <button type="button"
                 class="simple-mobile-menu-btn"
                 [attr.aria-expanded]="mobileMenuOpen()"
                 aria-controls="simpleMobileMenu"
                 (click)="mobileMenuOpen.set(!mobileMenuOpen())">
-          {{ mobileMenuOpen() ? 'Fechar menu' : 'Menu' }}
+          {{ mobileMenuOpen() ? 'Fechar' : 'Menu' }}
         </button>
       </div>
     </div>
 
     @if (mobileMenuOpen()) {
       <nav id="simpleMobileMenu" class="simple-mobile-nav" aria-label="Menu para telas pequenas">
-        <a href="#simple-temas" (click)="mobileMenuOpen.set(false)">Temas de Segurança (15)</a>
-        <a href="#simple-chatbot" (click)="mobileMenuOpen.set(false)">Assistente CyberBot</a>
-        <a href="#simple-quiz" (click)="mobileMenuOpen.set(false)">Quiz Prático</a>
-        <a href="#simple-faq" (click)="mobileMenuOpen.set(false)">Perguntas Frequentes</a>
-        <a href="#simple-ajuda" (click)="mobileMenuOpen.set(false)">Canais Oficiais de Ajuda</a>
+        @for (item of navItems; track item.id) {
+          <button type="button"
+                  class="simple-mobile-nav-item"
+                  [class.is-active]="activeSection() === item.id"
+                  (click)="navigateTo(item.id)">
+            {{ item.label }}
+          </button>
+        }
+        <button type="button"
+                class="simple-mobile-nav-item"
+                (click)="openTutorial()">
+          Abrir tutorial de uso
+        </button>
         <button type="button"
                 id="simpleMobileBackToLockBtn"
                 class="simple-mobile-lock-btn"
@@ -77,407 +97,563 @@
     }
   </header>
 
-  <!-- Barra de Acessibilidade, Tema e Paleta -->
-  <section class="a11y-toolbar" aria-label="Barra de acessibilidade e aparência">
-    <div class="simple-container a11y-toolbar-grid">
-      <div class="a11y-group" role="group" aria-label="Tema de brilho">
-        <span class="a11y-group-label">Tema:</span>
-        <button type="button"
-                id="simpleThemeLightBtn"
-                class="a11y-btn"
-                [class.is-active]="theme() === 'light'"
-                [attr.aria-pressed]="theme() === 'light'"
-                (click)="setTheme('light')">Claro</button>
-        <button type="button"
-                id="simpleThemeDarkBtn"
-                class="a11y-btn"
-                [class.is-active]="theme() === 'dark'"
-                [attr.aria-pressed]="theme() === 'dark'"
-                (click)="setTheme('dark')">Escuro</button>
-        <button type="button"
-                id="simpleThemeContrastBtn"
-                class="a11y-btn"
-                [class.is-active]="theme() === 'high-contrast'"
-                [attr.aria-pressed]="theme() === 'high-contrast'"
-                (click)="setTheme('high-contrast')">Alto contraste</button>
+  <!-- Barra Rápida de Conforto Visual (enxuta + Ajustes expansível) -->
+  <section class="a11y-toolbar" aria-label="Controles rápidos de leitura e aparência">
+    <div class="simple-container a11y-toolbar-row">
+      <div class="a11y-quick-controls">
+        <div class="a11y-group" role="group" aria-label="Tema de brilho">
+          <span class="a11y-group-label">Tema:</span>
+          <button type="button"
+                  id="simpleThemeLightBtn"
+                  class="a11y-btn"
+                  [class.is-active]="theme() === 'light'"
+                  [attr.aria-pressed]="theme() === 'light'"
+                  (click)="setTheme('light')">Claro</button>
+          <button type="button"
+                  id="simpleThemeDarkBtn"
+                  class="a11y-btn"
+                  [class.is-active]="theme() === 'dark'"
+                  [attr.aria-pressed]="theme() === 'dark'"
+                  (click)="setTheme('dark')">Escuro</button>
+        </div>
+
+        <div class="a11y-group" role="group" aria-label="Tamanho da letra">
+          <span class="a11y-group-label">Letra:</span>
+          <button type="button"
+                  id="simpleFontDecBtn"
+                  class="a11y-btn"
+                  [disabled]="!canDecreaseFont()"
+                  (click)="decreaseFont()"
+                  aria-label="Diminuir letra">A−</button>
+          <button type="button"
+                  id="simpleFontResetBtn"
+                  class="a11y-btn"
+                  (click)="resetFont()"
+                  [attr.aria-label]="'Tamanho atual ' + fontPercent() + '%. Clique para restaurar 100%'">
+            <span class="tabular-num">{{ fontPercent() }}%</span>
+          </button>
+          <button type="button"
+                  id="simpleFontIncBtn"
+                  class="a11y-btn"
+                  [disabled]="!canIncreaseFont()"
+                  (click)="increaseFont()"
+                  aria-label="Aumentar letra">A+</button>
+        </div>
       </div>
 
-      <div class="a11y-group" role="group" aria-label="Paleta de cores">
-        <span class="a11y-group-label">Cor:</span>
-        <button type="button"
-                id="simplePaletteBlueBtn"
-                class="a11y-btn"
-                [class.is-active]="palette() === 'blue'"
-                [attr.aria-pressed]="palette() === 'blue'"
-                (click)="setPalette('blue')">Azul</button>
-        <button type="button"
-                id="simplePaletteSageBtn"
-                class="a11y-btn"
-                [class.is-active]="palette() === 'sage'"
-                [attr.aria-pressed]="palette() === 'sage'"
-                (click)="setPalette('sage')">Verde</button>
-        <button type="button"
-                id="simplePaletteAmberBtn"
-                class="a11y-btn"
-                [class.is-active]="palette() === 'amber'"
-                [attr.aria-pressed]="palette() === 'amber'"
-                (click)="setPalette('amber')">Âmbar</button>
-      </div>
-
-      <div class="a11y-group" role="group" aria-label="Tamanho da letra">
-        <span class="a11y-group-label">Letra:</span>
-        <button type="button"
-                id="simpleFontDecBtn"
-                class="a11y-btn"
-                [disabled]="!canDecreaseFont()"
-                (click)="decreaseFont()"
-                aria-label="Diminuir letra">A−</button>
-        <button type="button"
-                id="simpleFontResetBtn"
-                class="a11y-btn"
-                (click)="resetFont()"
-                [attr.aria-label]="'Tamanho atual ' + fontPercent() + '%. Clique para restaurar 100%'">
-          <span class="tabular-num">{{ fontPercent() }}%</span>
-        </button>
-        <button type="button"
-                id="simpleFontIncBtn"
-                class="a11y-btn"
-                [disabled]="!canIncreaseFont()"
-                (click)="increaseFont()"
-                aria-label="Aumentar letra">A+</button>
-      </div>
-
-      <div class="a11y-group" role="group" aria-label="Recursos de leitura e ajuda">
-        <button type="button"
-                id="simpleEasyFontBtn"
-                class="a11y-btn"
-                [class.is-active]="easyFont()"
-                [attr.aria-pressed]="easyFont()"
-                (click)="toggleEasyFont()">Fonte fácil</button>
-        <button type="button"
-                id="simpleWideSpacingBtn"
-                class="a11y-btn"
-                [class.is-active]="wideSpacing()"
-                [attr.aria-pressed]="wideSpacing()"
-                (click)="toggleWideSpacing()">Espaçamento</button>
-        <button type="button"
-                id="simpleUnderlineBtn"
-                class="a11y-btn"
-                [class.is-active]="underlineLinks()"
-                [attr.aria-pressed]="underlineLinks()"
-                (click)="toggleUnderlineLinks()">Sublinhar links</button>
-        <button type="button"
-                id="simpleReadingGuideBtn"
-                class="a11y-btn"
-                [class.is-active]="readingGuide()"
-                [attr.aria-pressed]="readingGuide()"
-                (click)="toggleReadingGuide()">Guia de leitura</button>
+      <div class="a11y-group">
         <button type="button"
                 id="simpleOpenTutorialBtn"
                 class="a11y-btn a11y-btn-highlight"
-                (click)="openTutorial()">Tutorial de uso</button>
+                (click)="openTutorial()">Tutorial</button>
         <button type="button"
-                id="simpleShortcutsBtn"
+                id="simpleMoreSettingsBtn"
                 class="a11y-btn"
-                (click)="toggleShortcutsModal(true)">Teclado</button>
+                [class.is-active]="settingsOpen()"
+                [attr.aria-expanded]="settingsOpen()"
+                aria-controls="simpleSettingsPanel"
+                (click)="toggleSettingsPanel()">
+          ⚙ Mais ajustes
+        </button>
       </div>
     </div>
+
+    @if (settingsOpen()) {
+      <div id="simpleSettingsPanel" class="simple-container a11y-expanded-panel">
+        <div class="a11y-group" role="group" aria-label="Contraste e cores">
+          <span class="a11y-group-label">Contraste:</span>
+          <button type="button"
+                  id="simpleThemeContrastBtn"
+                  class="a11y-btn"
+                  [class.is-active]="theme() === 'high-contrast'"
+                  [attr.aria-pressed]="theme() === 'high-contrast'"
+                  (click)="setTheme('high-contrast')">Alto contraste</button>
+        </div>
+
+        <div class="a11y-group" role="group" aria-label="Paleta de cores">
+          <span class="a11y-group-label">Cor:</span>
+          <button type="button"
+                  id="simplePaletteBlueBtn"
+                  class="a11y-btn"
+                  [class.is-active]="palette() === 'blue'"
+                  [attr.aria-pressed]="palette() === 'blue'"
+                  (click)="setPalette('blue')">Azul</button>
+          <button type="button"
+                  id="simplePaletteSageBtn"
+                  class="a11y-btn"
+                  [class.is-active]="palette() === 'sage'"
+                  [attr.aria-pressed]="palette() === 'sage'"
+                  (click)="setPalette('sage')">Verde</button>
+          <button type="button"
+                  id="simplePaletteAmberBtn"
+                  class="a11y-btn"
+                  [class.is-active]="palette() === 'amber'"
+                  [attr.aria-pressed]="palette() === 'amber'"
+                  (click)="setPalette('amber')">Âmbar</button>
+        </div>
+
+        <div class="a11y-group" role="group" aria-label="Recursos de leitura e teclado">
+          <span class="a11y-group-label">Leitura:</span>
+          <button type="button"
+                  id="simpleEasyFontBtn"
+                  class="a11y-btn"
+                  [class.is-active]="easyFont()"
+                  [attr.aria-pressed]="easyFont()"
+                  (click)="toggleEasyFont()">Fonte fácil</button>
+          <button type="button"
+                  id="simpleWideSpacingBtn"
+                  class="a11y-btn"
+                  [class.is-active]="wideSpacing()"
+                  [attr.aria-pressed]="wideSpacing()"
+                  (click)="toggleWideSpacing()">Espaçamento</button>
+          <button type="button"
+                  id="simpleUnderlineBtn"
+                  class="a11y-btn"
+                  [class.is-active]="underlineLinks()"
+                  [attr.aria-pressed]="underlineLinks()"
+                  (click)="toggleUnderlineLinks()">Sublinhar links</button>
+          <button type="button"
+                  id="simpleReadingGuideBtn"
+                  class="a11y-btn"
+                  [class.is-active]="readingGuide()"
+                  [attr.aria-pressed]="readingGuide()"
+                  (click)="toggleReadingGuide()">Guia de leitura</button>
+          <button type="button"
+                  id="simpleShortcutsBtn"
+                  class="a11y-btn"
+                  (click)="toggleShortcutsModal(true)">Teclado</button>
+        </div>
+      </div>
+    }
   </section>
 
-  <!-- Conteúdo Principal -->
-  <main id="simple-main" tabindex="-1">
+  <!-- Conteúdo Principal (Exibe uma área focada por vez) -->
+  <main id="simple-main" class="simple-main" tabindex="-1">
+    @switch (activeSection()) {
 
-    <!-- Apresentação (Hero calmo e direto) -->
-    <section class="simple-hero" id="simple-hero" tabindex="-1">
-      <div class="simple-container">
-        <p class="simple-kicker">CyberTech · Guia Educativo Acessível</p>
-        <h1 class="simple-hero-title">
-          Aprenda a navegar na internet com calma, proteção e autonomia.
-        </h1>
-        <p class="simple-hero-desc">
-          Um espaço simples e sem distrações para iniciantes, famílias e qualquer pessoa aprenderem a reconhecer golpes, combater o cyberbullying, checar notícias falsas e usar a inteligência artificial com responsabilidade.
-        </p>
+      @case ('home') {
+        <!-- Tela Inicial Calma + Atalhos Grandes -->
+        <section class="simple-hero" id="simple-hero" tabindex="-1">
+          <div class="simple-container">
+            <p class="simple-kicker">CyberTech · Guia Educativo Acessível</p>
+            <h1 class="simple-hero-title">
+              Aprenda a usar a internet com calma, segurança e passo a passo.
+            </h1>
+            <p class="simple-hero-desc">
+              Escolha abaixo o que você deseja fazer agora. Tudo está separado em áreas simples, sem telas longas nem informações misturadas.
+            </p>
 
-        <div class="simple-hero-actions">
-          <a href="#simple-temas" class="simple-btn-primary">Explorar os 15 temas</a>
-          <button type="button" class="simple-btn-secondary" (click)="openTutorial()">
-            Ver tutorial de como usar o site
-          </button>
-        </div>
-      </div>
-    </section>
-
-    <!-- Seção 1: Os 15 Temas Educativos -->
-    <section class="simple-section" id="simple-temas" tabindex="-1">
-      <div class="simple-container">
-        <div class="simple-section-head">
-          <p class="simple-section-kicker">01. Guias Didáticos</p>
-          <h2 class="simple-section-title">Temas de Cultura Digital e Segurança</h2>
-          <p class="simple-section-subtitle">
-            Escolha uma categoria abaixo ou abra qualquer cartão para ler as explicações passo a passo.
-          </p>
-        </div>
-
-        <div class="simple-tabs" role="tablist" aria-label="Filtrar temas por assunto">
-          @for (cat of categories; track cat.id; let i = $index) {
-            <button type="button"
-                    role="tab"
-                    [id]="'simple-cat-' + cat.id"
-                    class="simple-tab-btn"
-                    [class.is-active]="selectedCategory() === cat.id"
-                    [attr.aria-selected]="selectedCategory() === cat.id"
-                    (click)="selectCategory(cat.id)"
-                    (keydown)="onCategoryKeydown($event, i)">
-              {{ cat.label }}
-            </button>
-          }
-        </div>
-
-        <div class="simple-topics-grid">
-          @for (topic of filteredTopics(); track topic.id) {
-            <article class="simple-card simple-topic-card">
-              <div class="simple-card-meta">
-                <span>Tema {{ topic.number }}</span>
-                <span aria-hidden="true">·</span>
-                <span>{{ topic.badge }}</span>
-              </div>
-              <h3 class="simple-card-title">{{ topic.title }}</h3>
-              <p class="simple-card-desc">{{ topic.shortDesc }}</p>
+            <div class="simple-hero-actions">
               <button type="button"
-                      class="simple-btn-secondary simple-card-action"
-                      (click)="openTopicGuide(topic)">
-                Abrir guia completo
+                      id="simpleHeroMateriaisBtn"
+                      class="simple-btn-primary"
+                      (click)="navigateTo('materiais')">
+                Abrir Materiais (15 guias) →
               </button>
-            </article>
-          }
-        </div>
-      </div>
-    </section>
+              <button type="button"
+                      id="simpleHeroChatBtn"
+                      class="simple-btn-secondary"
+                      (click)="navigateTo('chatbot')">
+                Tirar dúvida no CyberBot
+              </button>
+            </div>
+          </div>
+        </section>
 
-    <!-- Seção 2: CyberBot Assistente (conectado à mesma API /api/chat) -->
-    <section class="simple-section simple-section-alt" id="simple-chatbot" tabindex="-1">
-      <div class="simple-container">
-        <div class="simple-section-head">
-          <p class="simple-section-kicker">02. Tira-dúvidas com Inteligência Artificial</p>
-          <h2 class="simple-section-title">CyberBot: Pergunte com suas próprias palavras</h2>
-          <p class="simple-section-subtitle">
-            Conectado aos conteúdos oficiais da CyberTech. Clique em uma pergunta pronta ou escreva a sua abaixo.
-          </p>
-        </div>
+        <section class="simple-section" aria-label="Atalhos principais do site">
+          <div class="simple-container">
+            <div class="simple-section-head">
+              <p class="simple-section-kicker">Mapa fácil do site</p>
+              <h2 class="simple-section-title">Por onde você quer começar?</h2>
+              <p class="simple-section-subtitle">
+                Toque em qualquer cartão abaixo para abrir a área desejada. Você sempre pode voltar para esta tela inicial.
+              </p>
+            </div>
 
-        <div class="simple-chat-box">
-          <div class="simple-chat-prompts" role="group" aria-label="Perguntas rápidas prontas">
-            <span class="simple-prompts-label">Sugestões rápidas:</span>
-            <div class="simple-prompts-list">
-              @for (item of quickPrompts; track item.label) {
+            <div class="simple-hub-grid">
+              @for (item of homeShortcuts; track item.id) {
                 <button type="button"
-                        class="simple-prompt-btn"
-                        [disabled]="isSendingChat()"
-                        (click)="sendChatMessage(item.prompt)">
-                  {{ item.label }}
+                        [id]="'simpleHubCard-' + item.id"
+                        class="simple-hub-card"
+                        (click)="navigateTo(item.id)">
+                  <span class="simple-hub-badge">{{ item.label }}</span>
+                  <strong class="simple-hub-title">{{ item.ctaLabel }}</strong>
+                  <span class="simple-hub-desc">{{ item.description }}</span>
+                  <span class="simple-hub-arrow" aria-hidden="true">Abrir área →</span>
                 </button>
               }
             </div>
           </div>
+        </section>
+      }
 
-          <div class="simple-chat-feed"
-               #simpleChatFeed
-               id="simpleChatFeed"
-               role="log"
-               aria-live="polite"
-               aria-label="Mensagens da conversa com o CyberBot">
-            @for (msg of chatMessages(); track msg.id) {
-              <div class="simple-chat-row"
-                   [class.is-user]="msg.sender === 'user'"
-                   [class.is-bot]="msg.sender === 'bot'">
-                <div class="simple-chat-bubble" [class.is-error]="msg.isError">
-                  <div class="simple-chat-sender">
-                    <strong>{{ msg.sender === 'user' ? 'Você' : 'CyberBot' }}</strong>
-                    <span aria-hidden="true">·</span>
-                    <span>{{ msg.time }}</span>
-                  </div>
-                  @for (p of msg.paragraphs; track $index) {
-                    <p>{{ p }}</p>
+      @case ('materiais') {
+        <!-- Seção Dedicada de Materiais (15 Guias em Posts Enxutos) -->
+        <section class="simple-section" id="simple-temas" tabindex="-1">
+          <div class="simple-container">
+            <div class="simple-section-top-bar">
+              <button type="button"
+                      id="simpleBackToHomeFromMateriais"
+                      class="simple-back-btn"
+                      (click)="navigateTo('home')">
+                ← Voltar para o Início
+              </button>
+              <span class="simple-count-pill tabular-num">
+                Mostrando {{ filteredTopics().length }} de {{ totalTopicsCount }} guias
+              </span>
+            </div>
+
+            <div class="simple-section-head">
+              <p class="simple-section-kicker">Materiais Educativos</p>
+              <h1 class="simple-section-title">15 Guias de Cultura Digital e Segurança</h1>
+              <p class="simple-section-subtitle">
+                Procure por uma palavra (como Pix, senha ou golpe), escolha uma categoria ou toque em "Ler guia completo".
+              </p>
+            </div>
+
+            <div class="simple-search-row">
+              <label for="simpleTopicSearch" class="sr-only">Buscar guia por palavra-chave</label>
+              <input id="simpleTopicSearch"
+                     type="search"
+                     class="simple-text-input simple-search-input"
+                     placeholder="Buscar assunto (ex: Pix, senha, IA)"
+                     [value]="searchQuery()"
+                     (input)="searchQuery.set($any($event.target).value)">
+              @if (searchQuery()) {
+                <button type="button"
+                        class="simple-btn-ghost simple-btn-compact"
+                        (click)="searchQuery.set('')">
+                  Limpar busca
+                </button>
+              }
+            </div>
+
+            <div class="simple-tabs" role="tablist" aria-label="Filtrar materiais por assunto">
+              @for (cat of categories; track cat.id; let i = $index) {
+                <button type="button"
+                        role="tab"
+                        [id]="'simple-cat-' + cat.id"
+                        class="simple-tab-btn"
+                        [class.is-active]="selectedCategory() === cat.id"
+                        [attr.aria-selected]="selectedCategory() === cat.id"
+                        (click)="selectCategory(cat.id)"
+                        (keydown)="onCategoryKeydown($event, i)">
+                  {{ cat.label }}
+                </button>
+              }
+            </div>
+
+            @if (filteredTopics().length === 0) {
+              <div class="simple-empty-state">
+                <p>Nenhum guia encontrado para "{{ searchQuery() }}" nesta categoria.</p>
+                <button type="button" class="simple-btn-secondary" (click)="resetMaterialsFilters()">
+                  Mostrar todos os 15 guias
+                </button>
+              </div>
+            } @else {
+              <div class="simple-topics-grid">
+                @for (topic of filteredTopics(); track topic.id) {
+                  <article class="simple-card simple-topic-card">
+                    <div class="simple-card-meta">
+                      <span>Guia {{ topic.number }}</span>
+                      <span aria-hidden="true">·</span>
+                      <span>{{ topic.badge }}</span>
+                    </div>
+                    <h2 class="simple-card-title">{{ topic.title }}</h2>
+                    <p class="simple-card-desc simple-post-excerpt">{{ topic.shortDesc }}</p>
+                    <button type="button"
+                            class="simple-btn-secondary simple-card-action"
+                            (click)="openTopicGuide(topic)">
+                      Ler guia completo →
+                    </button>
+                  </article>
+                }
+              </div>
+            }
+
+            <div class="simple-section-bottom-back">
+              <button type="button"
+                      class="simple-back-btn"
+                      (click)="navigateTo('home')">
+                ← Voltar para o Início
+              </button>
+            </div>
+          </div>
+        </section>
+      }
+
+      @case ('chatbot') {
+        <!-- Seção 2: CyberBot Assistente (conectado à mesma API /api/chat) -->
+        <section class="simple-section" id="simple-chatbot" tabindex="-1">
+          <div class="simple-container">
+            <div class="simple-section-top-bar">
+              <button type="button"
+                      class="simple-back-btn"
+                      (click)="navigateTo('home')">
+                ← Voltar para o Início
+              </button>
+            </div>
+
+            <div class="simple-section-head">
+              <p class="simple-section-kicker">Tira-dúvidas com Inteligência Artificial</p>
+              <h1 class="simple-section-title">CyberBot: Pergunte com suas próprias palavras</h1>
+              <p class="simple-section-subtitle">
+                Clique em uma pergunta pronta ou escreva a sua dúvida abaixo e aperte Enviar.
+              </p>
+            </div>
+
+            <div class="simple-chat-box">
+              <div class="simple-chat-prompts" role="group" aria-label="Perguntas rápidas prontas">
+                <span class="simple-prompts-label">Sugestões rápidas:</span>
+                <div class="simple-prompts-list">
+                  @for (item of quickPrompts; track item.label) {
+                    <button type="button"
+                            class="simple-prompt-btn"
+                            [disabled]="isSendingChat()"
+                            (click)="sendChatMessage(item.prompt)">
+                      {{ item.label }}
+                    </button>
                   }
                 </div>
               </div>
-            }
 
-            @if (isSendingChat()) {
-              <div class="simple-chat-loading" role="status">
-                CyberBot está preparando uma resposta clara para você...
-              </div>
-            }
-          </div>
+              <div class="simple-chat-feed"
+                   #simpleChatFeed
+                   id="simpleChatFeed"
+                   role="log"
+                   aria-live="polite"
+                   aria-label="Mensagens da conversa com o CyberBot">
+                @for (msg of chatMessages(); track msg.id) {
+                  <div class="simple-chat-row"
+                       [class.is-user]="msg.sender === 'user'"
+                       [class.is-bot]="msg.sender === 'bot'">
+                    <div class="simple-chat-bubble" [class.is-error]="msg.isError">
+                      <div class="simple-chat-sender">
+                        <strong>{{ msg.sender === 'user' ? 'Você' : 'CyberBot' }}</strong>
+                        <span aria-hidden="true">·</span>
+                        <span>{{ msg.time }}</span>
+                      </div>
+                      @for (p of msg.paragraphs; track $index) {
+                        <p>{{ p }}</p>
+                      }
+                    </div>
+                  </div>
+                }
 
-          <form class="simple-chat-form" id="simpleChatForm" (submit)="$event.preventDefault(); sendChatMessage()">
-            <label for="simpleChatInputText" class="sr-only">Digite sua dúvida sobre segurança digital</label>
-            <input #simpleChatInput
-                   id="simpleChatInputText"
-                   name="chatMessage"
-                   type="text"
-                   class="simple-text-input"
-                   placeholder="Escreva aqui sua dúvida (ex: como saber se um link é seguro?)"
-                   [value]="chatInput()"
-                   (input)="chatInput.set($any($event.target).value)"
-                   autocomplete="off">
-            <button type="submit"
-                    id="simpleChatSendBtn"
-                    class="simple-btn-primary"
-                    [disabled]="isSendingChat() || !chatInput().trim()">
-              Enviar
-            </button>
-          </form>
-
-          <p class="simple-chat-privacy">
-            Aviso de privacidade: não informe senhas reais, CPF, endereço ou dados pessoais neste bate-papo.
-          </p>
-        </div>
-      </div>
-    </section>
-
-    <!-- Seção 3: Quiz Prático (10 perguntas) -->
-    <section class="simple-section" id="simple-quiz" tabindex="-1">
-      <div class="simple-container">
-        <div class="simple-section-head">
-          <p class="simple-section-kicker">03. Pratique o que aprendeu</p>
-          <h2 class="simple-section-title">Quiz de Segurança Digital</h2>
-          <p class="simple-section-subtitle">
-            Leia cada situação do dia a dia e escolha a atitude mais segura. Você recebe a explicação na hora.
-          </p>
-        </div>
-
-        <div class="simple-quiz-card">
-          @if (!quizCompleted()) {
-            <div class="simple-quiz-meta">
-              <span class="tabular-num" id="simpleQuizProgress">
-                Pergunta {{ quizIndex() + 1 }} de {{ quizQuestions.length }}
-              </span>
-              <span class="tabular-num" id="simpleQuizScore">
-                Pontuação: {{ quizScore() }} / {{ quizQuestions.length }}
-              </span>
-            </div>
-
-            <div class="simple-quiz-scenario">
-              <p class="simple-scenario-label">Situação cotidiana</p>
-              <p class="simple-scenario-text">{{ currentQuizQuestion().scenario }}</p>
-            </div>
-
-            <div class="simple-quiz-question-row">
-              <h3 class="simple-quiz-question">{{ currentQuizQuestion().question }}</h3>
-            </div>
-
-            <div class="simple-quiz-options" role="group" aria-label="Alternativas da pergunta">
-              @for (opt of currentQuizQuestion().options; track opt.letter; let i = $index) {
-                <button type="button"
-                        class="simple-quiz-option"
-                        [disabled]="selectedOptionIndex() !== null"
-                        [class.is-correct]="selectedOptionIndex() !== null && opt.isSafe"
-                        [class.is-wrong]="selectedOptionIndex() === i && !opt.isSafe"
-                        (click)="selectQuizOption(i)">
-                  <span class="simple-opt-letter">{{ opt.letter }}</span>
-                  <span class="simple-opt-text">{{ opt.text }}</span>
-                </button>
-              }
-            </div>
-
-            @if (selectedQuizOption(); as picked) {
-              <div class="simple-quiz-feedback"
-                   role="status"
-                   [class.is-safe]="picked.isSafe"
-                   [class.is-risky]="!picked.isSafe">
-                <strong>
-                  {{ picked.isSafe ? '✓ Conduta segura e consciente!' : '⚠ Atenção: situação de risco!' }}
-                </strong>
-                <p>{{ picked.explanation }}</p>
+                @if (isSendingChat()) {
+                  <div class="simple-chat-loading" role="status">
+                    CyberBot está preparando uma resposta clara para você...
+                  </div>
+                }
               </div>
 
-              <div class="simple-quiz-next-wrap">
-                <button type="button"
-                        id="simpleQuizNextBtn"
+              <form class="simple-chat-form" id="simpleChatForm" (submit)="$event.preventDefault(); sendChatMessage()">
+                <label for="simpleChatInputText" class="sr-only">Digite sua dúvida sobre segurança digital</label>
+                <input #simpleChatInput
+                       id="simpleChatInputText"
+                       name="chatMessage"
+                       type="text"
+                       class="simple-text-input"
+                       placeholder="Escreva aqui sua dúvida (ex: como saber se um link é seguro?)"
+                       [value]="chatInput()"
+                       (input)="chatInput.set($any($event.target).value)"
+                       autocomplete="off">
+                <button type="submit"
+                        id="simpleChatSendBtn"
                         class="simple-btn-primary"
-                        (click)="nextQuizQuestion()">
-                  {{ quizIndex() < quizQuestions.length - 1 ? 'Próxima pergunta →' : 'Ver resultado final' }}
+                        [disabled]="isSendingChat() || !chatInput().trim()">
+                  Enviar
                 </button>
-              </div>
-            }
-          } @else {
-            <div class="simple-quiz-done">
-              <h3 class="simple-quiz-final-title tabular-num">
-                Você acertou {{ quizScore() }} de {{ quizQuestions.length }} perguntas!
-              </h3>
-              <p class="simple-quiz-final-desc">{{ quizSummaryText() }}</p>
+              </form>
+
+              <p class="simple-chat-privacy">
+                Aviso de privacidade: não informe senhas reais, CPF, endereço ou dados pessoais neste bate-papo.
+              </p>
+            </div>
+          </div>
+        </section>
+      }
+
+      @case ('quiz') {
+        <!-- Seção 3: Quiz Prático (10 perguntas) -->
+        <section class="simple-section" id="simple-quiz" tabindex="-1">
+          <div class="simple-container">
+            <div class="simple-section-top-bar">
               <button type="button"
-                      id="simpleQuizRestartBtn"
-                      class="simple-btn-primary"
-                      (click)="restartQuiz()">
-                Reiniciar quiz
+                      class="simple-back-btn"
+                      (click)="navigateTo('home')">
+                ← Voltar para o Início
               </button>
             </div>
-          }
-        </div>
-      </div>
-    </section>
 
-    <!-- Seção 4: Perguntas Frequentes -->
-    <section class="simple-section simple-section-alt" id="simple-faq" tabindex="-1">
-      <div class="simple-container">
-        <div class="simple-section-head">
-          <p class="simple-section-kicker">04. Dúvidas Comuns</p>
-          <h2 class="simple-section-title">Perguntas Frequentes</h2>
-          <p class="simple-section-subtitle">
-            Clique ou pressione Enter sobre qualquer pergunta para abrir ou fechar a resposta.
-          </p>
-        </div>
+            <div class="simple-section-head">
+              <p class="simple-section-kicker">Pratique o que aprendeu</p>
+              <h1 class="simple-section-title">Quiz de Segurança Digital</h1>
+              <p class="simple-section-subtitle">
+                Leia cada situação do dia a dia e escolha a atitude mais segura. Você recebe a explicação na hora.
+              </p>
+            </div>
 
-        <div class="simple-faq-list">
-          @for (item of faqItems; track item.id) {
-            <div class="simple-faq-item">
-              <button type="button"
-                      class="simple-faq-trigger"
-                      [attr.aria-expanded]="openFaqId() === item.id"
-                      [attr.aria-controls]="'simple-faq-panel-' + item.id"
-                      (click)="toggleFaq(item.id)">
-                <span>{{ item.question }}</span>
-                <span class="simple-faq-sign" aria-hidden="true">{{ openFaqId() === item.id ? '−' : '+' }}</span>
-              </button>
+            <div class="simple-quiz-card">
+              @if (!quizCompleted()) {
+                <div class="simple-quiz-meta">
+                  <span class="tabular-num" id="simpleQuizProgress">
+                    Pergunta {{ quizIndex() + 1 }} de {{ quizQuestions.length }}
+                  </span>
+                  <span class="tabular-num" id="simpleQuizScore">
+                    Pontuação: {{ quizScore() }} / {{ quizQuestions.length }}
+                  </span>
+                </div>
 
-              @if (openFaqId() === item.id) {
-                <div class="simple-faq-panel" [id]="'simple-faq-panel-' + item.id">
-                  <p [innerHTML]="item.answerHtml"></p>
+                <div class="simple-quiz-scenario">
+                  <p class="simple-scenario-label">Situação cotidiana</p>
+                  <p class="simple-scenario-text">{{ currentQuizQuestion().scenario }}</p>
+                </div>
+
+                <div class="simple-quiz-question-row">
+                  <h2 class="simple-quiz-question">{{ currentQuizQuestion().question }}</h2>
+                </div>
+
+                <div class="simple-quiz-options" role="group" aria-label="Alternativas da pergunta">
+                  @for (opt of currentQuizQuestion().options; track opt.letter; let i = $index) {
+                    <button type="button"
+                            class="simple-quiz-option"
+                            [disabled]="selectedOptionIndex() !== null"
+                            [class.is-correct]="selectedOptionIndex() !== null && opt.isSafe"
+                            [class.is-wrong]="selectedOptionIndex() === i && !opt.isSafe"
+                            (click)="selectQuizOption(i)">
+                      <span class="simple-opt-letter">{{ opt.letter }}</span>
+                      <span class="simple-opt-text">{{ opt.text }}</span>
+                    </button>
+                  }
+                </div>
+
+                @if (selectedQuizOption(); as picked) {
+                  <div class="simple-quiz-feedback"
+                       role="status"
+                       [class.is-safe]="picked.isSafe"
+                       [class.is-risky]="!picked.isSafe">
+                    <strong>
+                      {{ picked.isSafe ? '✓ Conduta segura e consciente!' : '⚠ Atenção: situação de risco!' }}
+                    </strong>
+                    <p>{{ picked.explanation }}</p>
+                  </div>
+
+                  <div class="simple-quiz-next-wrap">
+                    <button type="button"
+                            id="simpleQuizNextBtn"
+                            class="simple-btn-primary"
+                            (click)="nextQuizQuestion()">
+                      {{ quizIndex() < quizQuestions.length - 1 ? 'Próxima pergunta →' : 'Ver resultado final' }}
+                    </button>
+                  </div>
+                }
+              } @else {
+                <div class="simple-quiz-done">
+                  <h2 class="simple-quiz-final-title tabular-num">
+                    Você acertou {{ quizScore() }} de {{ quizQuestions.length }} perguntas!
+                  </h2>
+                  <p class="simple-quiz-final-desc">{{ quizSummaryText() }}</p>
+                  <div class="simple-quiz-done-actions">
+                    <button type="button"
+                            id="simpleQuizRestartBtn"
+                            class="simple-btn-primary"
+                            (click)="restartQuiz()">
+                      Reiniciar quiz
+                    </button>
+                    <button type="button"
+                            class="simple-btn-secondary"
+                            (click)="navigateTo('materiais')">
+                      Revisar Materiais
+                    </button>
+                  </div>
                 </div>
               }
             </div>
-          }
-        </div>
-      </div>
-    </section>
+          </div>
+        </section>
+      }
 
-    <!-- Seção 5: Canais Oficiais de Ajuda e Denúncia -->
-    <section class="simple-section" id="simple-ajuda" tabindex="-1">
-      <div class="simple-container">
-        <div class="simple-section-head">
-          <p class="simple-section-kicker">05. Rede de Apoio no Brasil</p>
-          <h2 class="simple-section-title">Canais Oficiais de Ajuda e Denúncia</h2>
-          <p class="simple-section-subtitle">
-            Se você ou alguém próximo sofrer golpes, ameaças, chantagens ou cyberbullying, procure ajuda gratuita e sigilosa nestes canais oficiais.
-          </p>
-        </div>
+      @case ('faq') {
+        <!-- Seção 4: Perguntas Frequentes -->
+        <section class="simple-section" id="simple-faq" tabindex="-1">
+          <div class="simple-container">
+            <div class="simple-section-top-bar">
+              <button type="button"
+                      class="simple-back-btn"
+                      (click)="navigateTo('home')">
+                ← Voltar para o Início
+              </button>
+            </div>
 
-        <div class="simple-help-grid">
-          @for (channel of helpChannels; track channel.id) {
-            <a [href]="channel.url"
-               target="_blank"
-               rel="noopener noreferrer"
-               class="simple-card simple-help-card">
-              <h3 class="simple-card-title">{{ channel.name }}</h3>
-              <p class="simple-card-desc">{{ channel.description }}</p>
-              <span class="simple-help-link-text">{{ channel.actionLabel }} (abre em nova aba) →</span>
-            </a>
-          }
-        </div>
-      </div>
-    </section>
+            <div class="simple-section-head">
+              <p class="simple-section-kicker">Dúvidas Comuns</p>
+              <h1 class="simple-section-title">Perguntas Frequentes</h1>
+              <p class="simple-section-subtitle">
+                Clique ou pressione Enter sobre qualquer pergunta para abrir ou fechar a resposta.
+              </p>
+            </div>
+
+            <div class="simple-faq-list">
+              @for (item of faqItems; track item.id) {
+                <div class="simple-faq-item">
+                  <button type="button"
+                          class="simple-faq-trigger"
+                          [attr.aria-expanded]="openFaqId() === item.id"
+                          [attr.aria-controls]="'simple-faq-panel-' + item.id"
+                          (click)="toggleFaq(item.id)">
+                    <span>{{ item.question }}</span>
+                    <span class="simple-faq-sign" aria-hidden="true">{{ openFaqId() === item.id ? '−' : '+' }}</span>
+                  </button>
+
+                  @if (openFaqId() === item.id) {
+                    <div class="simple-faq-panel" [id]="'simple-faq-panel-' + item.id">
+                      <p [innerHTML]="item.answerHtml"></p>
+                    </div>
+                  }
+                </div>
+              }
+            </div>
+          </div>
+        </section>
+      }
+
+      @case ('ajuda') {
+        <!-- Seção 5: Canais Oficiais de Ajuda e Denúncia -->
+        <section class="simple-section" id="simple-ajuda" tabindex="-1">
+          <div class="simple-container">
+            <div class="simple-section-top-bar">
+              <button type="button"
+                      class="simple-back-btn"
+                      (click)="navigateTo('home')">
+                ← Voltar para o Início
+              </button>
+            </div>
+
+            <div class="simple-section-head">
+              <p class="simple-section-kicker">Rede de Apoio no Brasil</p>
+              <h1 class="simple-section-title">Canais Oficiais de Ajuda e Denúncia</h1>
+              <p class="simple-section-subtitle">
+                Se você ou alguém próximo sofrer golpes, ameaças, chantagens ou cyberbullying, procure ajuda gratuita e sigilosa nestes canais oficiais.
+              </p>
+            </div>
+
+            <div class="simple-help-grid">
+              @for (channel of helpChannels; track channel.id) {
+                <a [href]="channel.url"
+                   target="_blank"
+                   rel="noopener noreferrer"
+                   class="simple-card simple-help-card">
+                  <h2 class="simple-card-title">{{ channel.name }}</h2>
+                  <p class="simple-card-desc">{{ channel.description }}</p>
+                  <span class="simple-help-link-text">{{ channel.actionLabel }} (abre em nova aba) →</span>
+                </a>
+              }
+            </div>
+          </div>
+        </section>
+      }
+    }
   </main>
 
   <!-- Rodapé limpo -->
@@ -497,6 +673,39 @@
     </div>
   </footer>
 
+  <!-- Barra de Navegação Inferior Fixa no Celular -->
+  <nav class="simple-bottom-nav" aria-label="Atalhos rápidos no celular">
+    @for (item of mobileDockItems; track item.id) {
+      <button type="button"
+              [id]="'simpleBottomNav-' + item.id"
+              class="simple-bottom-nav-btn"
+              [class.is-active]="activeSection() === item.id"
+              [attr.aria-current]="activeSection() === item.id ? 'page' : null"
+              (click)="navigateTo(item.id)">
+        <span class="simple-bottom-nav-icon" aria-hidden="true">
+          @switch (item.id) {
+            @case ('home') {
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 10.5L12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1v-9.5Z" stroke-linejoin="round"/></svg>
+            }
+            @case ('materiais') {
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v16H6.5A2.5 2.5 0 0 0 4 21V5.5Z" stroke-linejoin="round"/><path d="M8 7h8M8 11h6" stroke-linecap="round"/></svg>
+            }
+            @case ('chatbot') {
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 5h16v11H8l-4 4V5Z" stroke-linejoin="round"/></svg>
+            }
+            @case ('quiz') {
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="m8.5 12.2 2.3 2.3 4.7-4.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            }
+            @case ('ajuda') {
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3L4 6.5V12c0 5 3.5 8.5 8 10 4.5-1.5 8-5 8-10V6.5L12 3Z" stroke-linejoin="round"/></svg>
+            }
+          }
+        </span>
+        <span class="simple-bottom-nav-label">{{ item.shortLabel }}</span>
+      </button>
+    }
+  </nav>
+
   <!-- Modal do Guia Didático (Tema selecionado) -->
   @if (activeTopic(); as topic) {
     <div class="simple-modal-backdrop"
@@ -507,7 +716,7 @@
       <div class="simple-modal-dialog" (click)="$event.stopPropagation()">
         <div class="simple-modal-header">
           <div>
-            <p class="simple-card-meta">Tema {{ topic.number }} · {{ topic.badge }}</p>
+            <p class="simple-card-meta">Guia {{ topic.number }} · {{ topic.badge }}</p>
             <h2 class="simple-modal-title" id="simpleTopicModalTitle">{{ topic.title }}</h2>
           </div>
           <button type="button"
@@ -660,9 +869,9 @@
           <ul class="simple-shortcuts-list">
             <li><kbd>Tab</kbd> / <kbd>Shift + Tab</kbd> — Avançar ou voltar entre botões, cartões e links</li>
             <li><kbd>Enter</kbd> ou <kbd>Espaço</kbd> — Abrir guia, enviar mensagem ou marcar alternativa</li>
-            <li><kbd>Setas ← / →</kbd> — Alternar entre categorias de temas e passos do tutorial</li>
-            <li><kbd>Esc</kbd> — Fechar qualquer janela aberta (guia, tutorial ou atalhos)</li>
-            <li><kbd>Alt + 1</kbd> até <kbd>Alt + 6</kbd> — Ir direto para Início, Temas, CyberBot, Quiz, Dúvidas ou Ajuda</li>
+            <li><kbd>Setas ← / →</kbd> — Alternar entre categorias de materiais e passos do tutorial</li>
+            <li><kbd>Esc</kbd> — Fechar qualquer janela aberta (guia, tutorial ou ajustes)</li>
+            <li><kbd>Alt + 1</kbd> até <kbd>Alt + 6</kbd> — Ir direto para Início, Materiais, CyberBot, Quiz, Dúvidas ou Ajuda</li>
             <li><kbd>Alt + T</kbd> — Abrir este tutorial de uso a qualquer momento</li>
           </ul>
         </div>
