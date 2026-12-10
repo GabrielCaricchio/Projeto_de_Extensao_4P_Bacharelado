@@ -17,11 +17,11 @@ export interface HelpChannel {
 export const FAQ_ITEMS: FaqItem[] = [
   {
     id: 'faq-1',
-    question: 'O que é cibersegurança e cultura digital para estudantes e escolas?',
+    question: 'O que é segurança digital para crianças, idosos e toda a família?',
     answerHtml:
-      'Cultura digital nas escolas é o aprendizado de utilizar a tecnologia, as redes e a inteligência artificial com consciência crítica, ética, responsabilidade e empatia. Cibersegurança, nesse contexto, não é um assunto complexo para programadores avançados: é o conjunto de hábitos diários que ensina estudantes a proteger suas contas, criar senhas fortes, identificar situações perigosas e saber a quem recorrer quando algo der errado.',
+      'Usar a internet com segurança não é coisa complicada para técnicos: é o conjunto de cuidados simples do dia a dia que protege crianças, jovens, pais e idosos contra golpes, senhas roubadas e conteúdos falsos, sabendo exatamente a quem pedir ajuda se algo parecer estranho.',
     answerPlain:
-      'Cultura digital nas escolas é o aprendizado de utilizar a tecnologia, as redes e a inteligência artificial com consciência crítica, ética, responsabilidade e empatia. Cibersegurança é o conjunto de hábitos diários que ensina a proteger contas, criar senhas fortes, identificar situações perigosas e saber a quem recorrer.'
+      'Usar a internet com segurança é o conjunto de cuidados simples do dia a dia que protege crianças, jovens e idosos contra golpes, senhas roubadas e conteúdos falsos, sabendo a quem pedir ajuda.'
   },
   {
     id: 'faq-2',
@@ -49,11 +49,11 @@ export const FAQ_ITEMS: FaqItem[] = [
   },
   {
     id: 'faq-5',
-    question: 'Como criar senhas realmente fortes e o que é verificação em duas etapas (MFA)?',
+    question: 'Como criar senhas fáceis de lembrar e o que é a dupla proteção (MFA)?',
     answerHtml:
-      'Em vez de palavras curtas, crie <strong>frases-senha</strong> com mais de 14 caracteres (exemplo: <em>MeuCachorroBobAdoraPipoca2026!</em>). A verificação em duas etapas (MFA ou 2FA) adiciona uma segunda fechadura à sua conta: além da senha, é exigido um código gerado no seu celular por um aplicativo autenticador. Mesmo se um golpista adivinhar sua senha, ele não conseguirá entrar sem esse segundo fator.',
+      'Em vez de datas de nascimento ou palavras curtas, crie <strong>frases-senha</strong> fáceis de lembrar (exemplo: <em>MeuCachorroBobAdoraPipoca2026!</em>). A dupla proteção (chamada de MFA ou verificação em duas etapas) funciona como uma segunda fechadura na porta: além da senha, pede um código no seu celular. Assim, ninguém entra na sua conta mesmo se descobrir a senha.',
     answerPlain:
-      'Crie frases-senha com mais de 14 caracteres e ative a verificação em duas etapas (MFA). Ela adiciona uma segunda fechadura à conta exigindo um código temporário além da senha.'
+      'Crie frases-senha fáceis de lembrar e ative a dupla proteção (MFA ou verificação em duas etapas). Ela funciona como uma segunda fechadura exigindo um código no celular além da senha.'
   },
   {
     id: 'faq-6',

@@ -1,13 +1,11 @@
 @if (siteMode.isLockOpen()) {
   <app-mode-selector />
+} @else {
+  <div class="app-experience-shell">
+    @if (siteMode.activeMode() === 'simple') {
+      <app-simple-site />
+    } @else {
+      <app-cybernetic-site />
+    }
+  </div>
 }
-
-<div class="app-experience-shell"
-     [attr.aria-hidden]="siteMode.isLockOpen() ? 'true' : null"
-     [attr.inert]="siteMode.isLockOpen() ? '' : null">
-  @if (siteMode.activeMode() === 'simple') {
-    <app-simple-site />
-  } @else {
-    <app-cybernetic-site />
-  }
-</div>

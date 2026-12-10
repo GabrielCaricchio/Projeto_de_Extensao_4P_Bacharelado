@@ -6,14 +6,20 @@ import {
   CYBER_STATIC_STORAGE_KEY,
   ThemeService
 } from './theme.service';
-import { env } from '../core/cyber-engine';
+import { env, isMotionDisabled } from '../core/cyber-engine';
 
 describe('ThemeService', () => {
   let service: ThemeService;
   let audioSpy: { playAlertTone: ReturnType<typeof vi.fn>; playTone: ReturnType<typeof vi.fn> };
 
   const resetDomAndStorage = () => {
-    document.body.classList.remove('theme-cyan', 'theme-red', 'cyber-light-theme', 'cyber-static-mode');
+    document.body.classList.remove(
+      'theme-cyan',
+      'theme-red',
+      'cyber-light-theme',
+      'cyber-static-mode',
+      'cyber-motion-enabled'
+    );
     document.body.removeAttribute('data-theme');
     document.body.removeAttribute('data-cyber-appearance');
     document.body.removeAttribute('data-cyber-static');
@@ -21,6 +27,8 @@ describe('ThemeService', () => {
     localStorage.removeItem(CYBER_STATIC_STORAGE_KEY);
     env.light = false;
     env.staticMode = false;
+    env.motionOverride = false;
+    env.reduced = false;
   };
 
   beforeEach(() => {
@@ -131,7 +139,15 @@ describe('ThemeService', () => {
 
     expect(service.toggleStaticMode()).toBe(false);
     expect(document.body.classList.contains('cyber-static-mode')).toBe(false);
+    expect(document.body.classList.contains('cyber-motion-enabled')).toBe(true);
     expect(env.staticMode).toBe(false);
+
+    // Even if OS reduced motion is active, Cybernetic Mode with ESTÁTICO OFF enables motion
+    env.reduced = true;
+    service.syncBodyState(true);
+    expect(isMotionDisabled()).toBe(false);
+    expect(document.body.classList.contains('cyber-motion-enabled')).toBe(true);
+
     unsubscribe();
   });
 });

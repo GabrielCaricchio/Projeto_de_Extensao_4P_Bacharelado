@@ -55,18 +55,13 @@
 
       <div class="simple-header-actions">
         <button type="button"
-                id="simpleMobileBackBtnQuick"
-                class="simple-nav-lock-btn"
-                aria-label="Voltar para a tela de seleção"
-                (click)="backToLockScreen()">
-          Trocar modo
-        </button>
-        <button type="button"
+                id="simpleMobileMenuBtn"
                 class="simple-mobile-menu-btn"
                 [attr.aria-expanded]="mobileMenuOpen()"
                 aria-controls="simpleMobileMenu"
                 (click)="mobileMenuOpen.set(!mobileMenuOpen())">
-          {{ mobileMenuOpen() ? 'Fechar' : 'Menu' }}
+          <span class="simple-menu-icon" aria-hidden="true">{{ mobileMenuOpen() ? '✕' : '☰' }}</span>
+          <span>{{ mobileMenuOpen() ? 'Fechar' : 'Menu' }}</span>
         </button>
       </div>
     </div>
@@ -97,9 +92,42 @@
     }
   </header>
 
-  <!-- Barra Rápida de Conforto Visual (enxuta + Ajustes expansível) -->
-  <section class="a11y-toolbar" aria-label="Controles rápidos de leitura e aparência">
-    <div class="simple-container a11y-toolbar-row">
+  <!-- Barra Rápida de Conforto Visual (compacta no celular + Ajustes expansível) -->
+  <section class="a11y-toolbar"
+           [class.is-mobile-open]="mobileToolbarExpanded()"
+           aria-label="Controles rápidos de leitura e aparência">
+    <div class="simple-container a11y-mobile-strip">
+      <div class="a11y-group" role="group" aria-label="Tamanho da letra no celular">
+        <button type="button"
+                class="a11y-btn a11y-mobile-font-btn"
+                [disabled]="!canDecreaseFont()"
+                (click)="decreaseFont()"
+                aria-label="Diminuir letra">A−</button>
+        <button type="button"
+                class="a11y-btn a11y-mobile-font-val"
+                (click)="resetFont()"
+                [attr.aria-label]="'Tamanho atual ' + fontPercent() + '%. Clique para restaurar 100%'">
+          <span class="tabular-num">{{ fontPercent() }}%</span>
+        </button>
+        <button type="button"
+                class="a11y-btn a11y-mobile-font-btn"
+                [disabled]="!canIncreaseFont()"
+                (click)="increaseFont()"
+                aria-label="Aumentar letra">A+</button>
+      </div>
+
+      <button type="button"
+              id="simpleMobileA11yToggleBtn"
+              class="a11y-btn a11y-mobile-toggle-btn"
+              [class.is-active]="mobileToolbarExpanded()"
+              [attr.aria-expanded]="mobileToolbarExpanded()"
+              aria-controls="simpleDesktopA11yRow"
+              (click)="toggleMobileToolbar()">
+        {{ mobileToolbarExpanded() ? '✕ Fechar ajustes' : '⚙ Ajustes' }}
+      </button>
+    </div>
+
+    <div id="simpleDesktopA11yRow" class="simple-container a11y-toolbar-row">
       <div class="a11y-quick-controls">
         <div class="a11y-group" role="group" aria-label="Tema de brilho">
           <span class="a11y-group-label">Tema:</span>
@@ -276,7 +304,28 @@
                         [id]="'simpleHubCard-' + item.id"
                         class="simple-hub-card"
                         (click)="navigateTo(item.id)">
-                  <span class="simple-hub-badge">{{ item.label }}</span>
+                  <div class="simple-hub-card-top">
+                    <span class="simple-hub-icon" aria-hidden="true">
+                      @switch (item.id) {
+                        @case ('materiais') {
+                          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v16H6.5A2.5 2.5 0 0 0 4 21V5.5Z" stroke-linejoin="round"/><path d="M8 7h8M8 11h6" stroke-linecap="round"/></svg>
+                        }
+                        @case ('chatbot') {
+                          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 5h16v11H8l-4 4V5Z" stroke-linejoin="round"/></svg>
+                        }
+                        @case ('quiz') {
+                          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="m8.5 12.2 2.3 2.3 4.7-4.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                        }
+                        @case ('faq') {
+                          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 0 1 4.8.8c0 1.6-2.3 2-2.3 3.5" stroke-linecap="round"/><circle cx="12" cy="17" r="1" fill="currentColor"/></svg>
+                        }
+                        @case ('ajuda') {
+                          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3L4 6.5V12c0 5 3.5 8.5 8 10 4.5-1.5 8-5 8-10V6.5L12 3Z" stroke-linejoin="round"/></svg>
+                        }
+                      }
+                    </span>
+                    <span class="simple-hub-badge">{{ item.label }}</span>
+                  </div>
                   <strong class="simple-hub-title">{{ item.ctaLabel }}</strong>
                   <span class="simple-hub-desc">{{ item.description }}</span>
                   <span class="simple-hub-arrow" aria-hidden="true">Abrir área →</span>
@@ -384,7 +433,7 @@
 
       @case ('chatbot') {
         <!-- Seção 2: CyberBot Assistente (conectado à mesma API /api/chat) -->
-        <section class="simple-section" id="simple-chatbot" tabindex="-1">
+        <section class="simple-section simple-chatbot-section" id="simple-chatbot" tabindex="-1">
           <div class="simple-container">
             <div class="simple-section-top-bar">
               <button type="button"
@@ -504,6 +553,10 @@
                     Pontuação: {{ quizScore() }} / {{ quizQuestions.length }}
                   </span>
                 </div>
+                <div class="simple-quiz-progress-track" aria-hidden="true">
+                  <div class="simple-quiz-progress-fill"
+                       [style.width.%]="((quizIndex() + 1) / quizQuestions.length) * 100"></div>
+                </div>
 
                 <div class="simple-quiz-scenario">
                   <p class="simple-scenario-label">Situação cotidiana</p>
@@ -539,7 +592,7 @@
                     <p>{{ picked.explanation }}</p>
                   </div>
 
-                  <div class="simple-quiz-next-wrap">
+                  <div class="simple-quiz-next-wrap" #simpleQuizNextWrap>
                     <button type="button"
                             id="simpleQuizNextBtn"
                             class="simple-btn-primary"
@@ -638,6 +691,32 @@
               </p>
             </div>
 
+            <div class="simple-emergency-banner" id="simpleEmergencyBanner">
+              <div>
+                <strong>Precisa de ajuda urgente agora?</strong>
+                <p>Se alguém estiver ameaçando você, pedindo dinheiro ou expondo fotos, ligue gratuitamente e sem julgamento.</p>
+              </div>
+              <a href="tel:100"
+                 id="simpleEmergencyCallBtn"
+                 class="simple-btn-emergency">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/></svg>
+                <span>Ligar grátis agora (Disque 100)</span>
+              </a>
+            </div>
+
+            <div class="simple-faq-shortcut-banner">
+              <div>
+                <strong>Procurando respostas rápidas do dia a dia?</strong>
+                <p>Veja as perguntas mais comuns sobre golpes, senhas, Pix e cyberbullying.</p>
+              </div>
+              <button type="button"
+                      id="simpleAjudaToFaqBtn"
+                      class="simple-btn-secondary"
+                      (click)="navigateTo('faq')">
+                Abrir Dúvidas (FAQ) →
+              </button>
+            </div>
+
             <div class="simple-help-grid">
               @for (channel of helpChannels; track channel.id) {
                 <a [href]="channel.url"
@@ -732,60 +811,80 @@
             <p class="simple-callout"><strong>Dica principal:</strong> {{ topic.entenda.conceitoChave }}</p>
           </section>
 
-          <section class="simple-modal-block">
-            <h3>2. {{ topic.reconheca.title }}</h3>
-            <ul class="simple-list">
-              @for (ex of topic.reconheca.exemplos; track ex.title) {
-                <li><strong>{{ ex.title }}:</strong> {{ ex.desc }}</li>
-              }
-            </ul>
-            @if (topic.reconheca.sinaisAlerta.length) {
-              <h4>Sinais de alerta para ficar atento:</h4>
+          <details class="simple-modal-details">
+            <summary class="simple-modal-summary">
+              <span>2. {{ topic.reconheca.title }}</span>
+              <span class="simple-summary-hint" aria-hidden="true">Abrir</span>
+            </summary>
+            <div class="simple-details-content">
               <ul class="simple-list">
-                @for (sinal of topic.reconheca.sinaisAlerta; track $index) {
-                  <li>{{ sinal }}</li>
+                @for (ex of topic.reconheca.exemplos; track ex.title) {
+                  <li><strong>{{ ex.title }}:</strong> {{ ex.desc }}</li>
                 }
               </ul>
-            }
-          </section>
-
-          <section class="simple-modal-block">
-            <h3>3. {{ topic.previnase.title }}</h3>
-            <ul class="simple-list">
-              @for (passo of topic.previnase.passos; track $index) {
-                <li>{{ passo }}</li>
+              @if (topic.reconheca.sinaisAlerta.length) {
+                <h4>Sinais de alerta para ficar atento:</h4>
+                <ul class="simple-list">
+                  @for (sinal of topic.reconheca.sinaisAlerta; track $index) {
+                    <li>{{ sinal }}</li>
+                  }
+                </ul>
               }
-            </ul>
-          </section>
+            </div>
+          </details>
 
-          <section class="simple-modal-block">
-            <h3>4. {{ topic.saibaAgir.title }}</h3>
-            <ul class="simple-list">
-              @for (orientacao of topic.saibaAgir.orientacoes; track $index) {
-                <li>{{ orientacao }}</li>
-              }
-            </ul>
-            <p class="simple-callout"><strong>Acolhimento:</strong> {{ topic.saibaAgir.acolhimento }}</p>
-          </section>
+          <details class="simple-modal-details">
+            <summary class="simple-modal-summary">
+              <span>3. {{ topic.previnase.title }}</span>
+              <span class="simple-summary-hint" aria-hidden="true">Abrir</span>
+            </summary>
+            <div class="simple-details-content">
+              <ul class="simple-list">
+                @for (passo of topic.previnase.passos; track $index) {
+                  <li>{{ passo }}</li>
+                }
+              </ul>
+            </div>
+          </details>
 
-          <section class="simple-modal-block">
-            <h3>5. {{ topic.revise.title }}</h3>
-            <ul class="simple-list">
-              @for (check of topic.revise.checklist; track $index) {
-                <li>{{ check }}</li>
-              }
-            </ul>
-          </section>
+          <details class="simple-modal-details">
+            <summary class="simple-modal-summary">
+              <span>4. {{ topic.saibaAgir.title }}</span>
+              <span class="simple-summary-hint" aria-hidden="true">Abrir</span>
+            </summary>
+            <div class="simple-details-content">
+              <ul class="simple-list">
+                @for (orientacao of topic.saibaAgir.orientacoes; track $index) {
+                  <li>{{ orientacao }}</li>
+                }
+              </ul>
+              <p class="simple-callout"><strong>Acolhimento:</strong> {{ topic.saibaAgir.acolhimento }}</p>
+            </div>
+          </details>
+
+          <details class="simple-modal-details">
+            <summary class="simple-modal-summary">
+              <span>5. {{ topic.revise.title }}</span>
+              <span class="simple-summary-hint" aria-hidden="true">Abrir</span>
+            </summary>
+            <div class="simple-details-content">
+              <ul class="simple-list">
+                @for (check of topic.revise.checklist; track $index) {
+                  <li>{{ check }}</li>
+                }
+              </ul>
+            </div>
+          </details>
         </div>
 
-        <div class="simple-modal-footer">
+        <div class="simple-modal-footer simple-topic-modal-footer">
           <button type="button" class="simple-btn-primary" (click)="askBotAboutTopic(topic)">
-            Perguntar ao CyberBot sobre este tema
+            Perguntar ao CyberBot
           </button>
           <button type="button" class="simple-btn-secondary" (click)="goToQuizFromModal()">
             Praticar no Quiz
           </button>
-          <button type="button" class="simple-btn-ghost" (click)="closeTopicGuide()">Fechar</button>
+          <button type="button" class="simple-btn-ghost simple-modal-footer-close" (click)="closeTopicGuide()">Fechar</button>
         </div>
       </div>
     </div>
@@ -815,6 +914,32 @@
         </div>
 
         <div class="simple-modal-body">
+          <div class="simple-tutorial-visual">
+            <span class="simple-tutorial-icon" aria-hidden="true">
+              @switch (currentTutorialStep().icon) {
+                @case ('home') {
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 10.5L12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1v-9.5Z" stroke-linejoin="round"/></svg>
+                }
+                @case ('book') {
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v16H6.5A2.5 2.5 0 0 0 4 21V5.5Z" stroke-linejoin="round"/><path d="M8 7h8M8 11h6" stroke-linecap="round"/></svg>
+                }
+                @case ('sliders') {
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 7h16M4 12h16M4 17h16" stroke-linecap="round"/><circle cx="9" cy="7" r="2" fill="currentColor"/><circle cx="15" cy="12" r="2" fill="currentColor"/><circle cx="10" cy="17" r="2" fill="currentColor"/></svg>
+                }
+                @case ('chat') {
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 5h16v11H8l-4 4V5Z" stroke-linejoin="round"/></svg>
+                }
+                @case ('shield') {
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3L4 6.5V12c0 5 3.5 8.5 8 10 4.5-1.5 8-5 8-10V6.5L12 3Z" stroke-linejoin="round"/></svg>
+                }
+              }
+            </span>
+            <div class="simple-tutorial-dots" aria-hidden="true">
+              @for (step of tutorialSteps; track step.title; let i = $index) {
+                <span class="simple-tutorial-dot" [class.is-active]="i === tutorialStepIndex()"></span>
+              }
+            </div>
+          </div>
           <p class="simple-tutorial-summary">{{ currentTutorialStep().summary }}</p>
           <div class="simple-callout">
             <strong>Dica rápida:</strong> {{ currentTutorialStep().tip }}
@@ -840,7 +965,7 @@
                     id="tutorialNextBtn"
                     class="simple-btn-primary"
                     (click)="nextTutorialStep()">
-              {{ tutorialStepIndex() < tutorialSteps.length - 1 ? 'Próximo passo →' : 'Começar a usar o site' }}
+              {{ tutorialStepIndex() < tutorialSteps.length - 1 ? 'Próximo →' : 'Começar a usar' }}
             </button>
           </div>
         </div>

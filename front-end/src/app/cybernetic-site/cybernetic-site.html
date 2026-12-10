@@ -24,6 +24,16 @@
        [attr.aria-hidden]="!hudOpen()"
        role="group"
        aria-label="Controles de tema, movimento estático, áudio e fonte">
+    <div class="hud-mobile-sheet-header">
+      <span class="hud-mobile-sheet-title">Ajustes de visualização</span>
+      <button type="button"
+              id="closeHudBtn"
+              class="hud-pill-btn hud-close-btn"
+              (click)="hudOpen.set(false)"
+              aria-label="Fechar painel de ajustes">
+        ✕ Fechar
+      </button>
+    </div>
     <button class="hud-pill-btn hud-appearance-btn" id="appearanceToggleBtn" type="button" aria-pressed="false" aria-label="Alternar para tema claro (atual: tema escuro)" title="Alternar entre tema escuro e tema claro">
       <svg class="hud-icon icon-sun" viewBox="0 0 20 20" fill="none" aria-hidden="true">
         <circle cx="10" cy="10" r="3.4" stroke="currentColor" stroke-width="1.7"/>
@@ -908,7 +918,7 @@
               <input type="text"
                      id="chatInputText"
                      class="chat-text-input"
-                     placeholder="Digite sua dúvida sobre segurança na internet..."
+                     placeholder="Escreva sua dúvida aqui..."
                      autocomplete="off"
                      aria-label="Mensagem para o CyberBot">
               <button type="submit" class="btn btn-primary-cyan btn-chat-send" id="chatSendBtn" aria-label="Enviar mensagem">
@@ -964,6 +974,9 @@
             <div class="quiz-card-header">
               <span class="quiz-step-indicator" id="quizStepIndicator">PERGUNTA 1 DE 5</span>
               <span class="quiz-score-badge" id="quizScoreText">PONTUAÇÃO: 0 / 5</span>
+            </div>
+            <div class="quiz-progress-track" aria-hidden="true">
+              <div class="quiz-progress-fill" id="quizProgressFill" style="width: 10%;"></div>
             </div>
 
             <div class="quiz-scenario-box">
@@ -1157,6 +1170,29 @@
           <p class="section-subtitle">
             Se você ou alguém próximo estiver sofrendo ameaças, chantagens, perseguições ou cyberbullying, procure ajuda imediatamente. O atendimento é gratuito, sigiloso e sem qualquer julgamento.
           </p>
+        </div>
+
+        <div class="cyber-emergency-banner" id="cyberEmergencyBanner">
+          <div>
+            <strong>Precisa de ajuda urgente agora?</strong>
+            <p>Atendimento gratuito e sigiloso 24h em caso de ameaça, chantagem ou violação de direitos.</p>
+          </div>
+          <a href="tel:100" id="cyberEmergencyCallBtn" class="btn btn-outline-red btn-md cyber-emergency-btn">
+            Ligar grátis agora (Disque 100)
+          </a>
+        </div>
+
+        <div class="cyber-faq-shortcut-banner">
+          <div>
+            <strong>Procurando respostas rápidas do dia a dia?</strong>
+            <p>Confira as perguntas frequentes sobre golpes, senhas, Pix e cyberbullying.</p>
+          </div>
+          <button type="button"
+                  id="cyberAjudaToFaqBtn"
+                  class="btn btn-outline-cyan btn-sm"
+                  (click)="navigateTo('faq')">
+            Abrir Dúvidas (FAQ) →
+          </button>
         </div>
 
         <div class="help-channels-grid">

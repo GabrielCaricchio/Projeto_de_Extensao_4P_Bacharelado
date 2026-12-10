@@ -17,10 +17,10 @@
       </div>
 
       <h1 class="mode-gate-title" id="modeSelectorTitle">
-        Escolha como prefere navegar pelo CyberTech
+        Como você prefere usar o CyberTech?
       </h1>
       <p class="mode-gate-subtitle" id="modeSelectorSubtitle">
-        Os dois sites oferecem todos os guias educativos, o assistente CyberBot, o quiz prático e os canais oficiais de ajuda. Escolha abaixo qual versão deseja acessar.
+        O conteúdo educativo e o CyberBot são os mesmos. Escolha o visual mais confortável para você:
       </p>
     </header>
 
@@ -31,15 +31,14 @@
               class="mode-choice-card mode-choice-simple"
               (click)="chooseSimple()"
               (keydown)="onCardKeydown($event, 'simple')">
-        <div class="mode-card-kicker">Acessível e Minimalista · Recomendado para iniciantes</div>
+        <div class="mode-card-kicker">Recomendado para iniciantes, crianças e idosos</div>
         <h2 class="mode-card-title">Modo Simples</h2>
         <p class="mode-card-desc">
-          Visual limpo, sem animações cansativas e fácil de ler. Inclui tutorial guiado ao entrar, modo claro ou escuro, escolha de cores, fonte legível e navegação completa por teclado.
+          Letras grandes, botões fáceis, fundo calmo e tutorial passo a passo logo ao entrar.
         </p>
         <ul class="mode-card-features">
-          <li>Tutorial passo a passo logo ao abrir</li>
-          <li>Modo claro, modo escuro e alto contraste</li>
-          <li>Navegação total por teclado e fonte ampliável</li>
+          <li>Sem animações cansativas</li>
+          <li>Tema claro, escuro e alto contraste</li>
         </ul>
         <span class="mode-card-cta">Entrar no Modo Simples →</span>
       </button>
@@ -50,15 +49,14 @@
               class="mode-choice-card mode-choice-cyber"
               (click)="chooseCybernetic()"
               (keydown)="onCardKeydown($event, 'cybernetic')">
-        <div class="mode-card-kicker">Experiência Original · Visual Interativo Completo</div>
+        <div class="mode-card-kicker">Visual interativo animado</div>
         <h2 class="mode-card-title">Modo Cibernético</h2>
         <p class="mode-card-desc">
-          A interface futurista original do CyberTech com tema escuro, mapa interativo em tempo real, efeitos visuais cinematográficos e áudio tático opcional.
+          Interface futurista com mapa animado, efeitos visuais e sons opcionais.
         </p>
         <ul class="mode-card-features">
-          <li>Painel visual interativo e animações</li>
-          <li>Mesmo conteúdo educativo e CyberBot IA</li>
-          <li>Controle de fonte e efeitos sonoros</li>
+          <li>Mesmo conteúdo educativo e Quiz</li>
+          <li>Pode ser trocado a qualquer momento</li>
         </ul>
         <span class="mode-card-cta">Entrar no Modo Cibernético →</span>
       </button>

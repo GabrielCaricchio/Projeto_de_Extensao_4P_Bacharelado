@@ -31,13 +31,7 @@ function readInitialAppearance(): CyberAppearance {
 }
 
 function readInitialStaticMode(): boolean {
-  const saved = safeReadStorage(CYBER_STATIC_STORAGE_KEY);
-  if (saved === 'true') return true;
-  if (saved === 'false') return false;
-  if (typeof window !== 'undefined' && typeof window.matchMedia === 'function') {
-    return window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  }
-  return false;
+  return safeReadStorage(CYBER_STATIC_STORAGE_KEY) === 'true';
 }
 
 @Injectable({ providedIn: 'root' })
@@ -140,12 +134,15 @@ export class ThemeService {
   private applyCyberBodyFlags(cyberActive: boolean): void {
     const light = cyberActive && this.appearance() === 'light';
     const staticOn = cyberActive && this.staticMode();
+    const motionEnabled = cyberActive && !this.staticMode();
     env.light = light;
+    env.motionOverride = motionEnabled;
     setEngineStaticMode(staticOn);
 
     if (typeof document !== 'undefined') {
       document.body.classList.toggle('cyber-light-theme', light);
       document.body.classList.toggle('cyber-static-mode', staticOn);
+      document.body.classList.toggle('cyber-motion-enabled', motionEnabled);
       if (cyberActive) {
         document.body.setAttribute('data-cyber-appearance', this.appearance());
         document.body.setAttribute('data-cyber-static', staticOn ? 'on' : 'off');

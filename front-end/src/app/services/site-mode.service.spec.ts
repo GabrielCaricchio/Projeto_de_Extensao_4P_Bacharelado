@@ -1,11 +1,16 @@
 import { TestBed } from '@angular/core/testing';
-import { SIMPLE_TUTORIAL_SEEN_KEY, SiteModeService } from './site-mode.service';
+import {
+  PREFERRED_MODE_STORAGE_KEY,
+  SIMPLE_TUTORIAL_SEEN_KEY,
+  SiteModeService
+} from './site-mode.service';
 
 describe('SiteModeService (TDD)', () => {
   let service: SiteModeService;
 
   beforeEach(() => {
     localStorage.removeItem(SIMPLE_TUTORIAL_SEEN_KEY);
+    localStorage.removeItem(PREFERRED_MODE_STORAGE_KEY);
     TestBed.configureTestingModule({});
     service = TestBed.inject(SiteModeService);
   });
@@ -44,5 +49,16 @@ describe('SiteModeService (TDD)', () => {
     service.openLockScreen();
     service.selectMode('simple');
     expect(service.tutorialTriggerCount()).toBe(1);
+  });
+
+  it('persists selected mode and restores it unlocked on subsequent creation', () => {
+    service.selectMode('simple');
+    expect(localStorage.getItem(PREFERRED_MODE_STORAGE_KEY)).toBe('simple');
+
+    TestBed.resetTestingModule();
+    TestBed.configureTestingModule({});
+    const reloaded = TestBed.inject(SiteModeService);
+    expect(reloaded.isLockOpen()).toBe(false);
+    expect(reloaded.activeMode()).toBe('simple');
   });
 });

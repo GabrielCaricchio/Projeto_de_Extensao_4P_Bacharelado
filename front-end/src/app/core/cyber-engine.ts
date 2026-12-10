@@ -92,12 +92,13 @@ export const rgba = (c: [number, number, number], a: number) => `rgba(${c[0]},${
 export const env = {
   reduced: false,
   staticMode: false,
+  motionOverride: false,
   light: false,
   fine: true,
   mobile: false
 };
 
-export const isMotionDisabled = (): boolean => env.reduced || env.staticMode;
+export const isMotionDisabled = (): boolean => env.staticMode || (env.reduced && !env.motionOverride);
 
 interface ManagedCanvasEntry {
   c: CanvasWrapper;

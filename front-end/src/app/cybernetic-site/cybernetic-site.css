@@ -522,13 +522,21 @@
     padding: 12px 16px;
   }
   .suggestion-chip {
-    white-space: normal;
-    text-align: left;
+    flex: 0 0 auto;
+    white-space: nowrap;
+    min-height: 44px;
+  }
+  .suggestions-chips-container {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    padding-bottom: 4px;
+    -webkit-overflow-scrolling: touch;
+    max-width: 100%;
   }
   .chatbot-messages-feed {
     padding: 14px;
-    min-height: 300px;
-    max-height: 380px;
+    min-height: 220px;
+    max-height: 320px;
   }
   :host ::ng-deep .chat-bubble-row {
     max-width: 95%;
@@ -541,12 +549,11 @@
   }
   .chat-text-input {
     padding: 12px 14px;
+    min-height: 48px;
   }
   .btn-chat-send {
-    padding: 12px 14px;
-  }
-  .btn-chat-send span {
-    display: none;
+    padding: 12px 16px;
+    min-height: 48px;
   }
 }
 
@@ -966,6 +973,98 @@
   border-color: rgba(2, 132, 199, 0.35);
 }
 
+.cyber-emergency-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 14px;
+  padding: 18px 20px;
+  margin-bottom: 16px;
+  border-radius: 16px;
+  background: rgba(255, 21, 61, 0.12);
+  border: 1.5px solid rgba(255, 21, 61, 0.45);
+}
+.cyber-emergency-banner p {
+  margin-top: 4px;
+  font-size: 0.92rem;
+  color: #fecdd3;
+}
+.cyber-emergency-btn {
+  min-height: 48px;
+}
+:host-context(body.cyber-light-theme) .cyber-emergency-banner {
+  background: #fff1f2;
+  border-color: #e11d48;
+  color: #881337;
+}
+:host-context(body.cyber-light-theme) .cyber-emergency-banner p {
+  color: #9f1239;
+}
+:host-context(body.cyber-light-theme) .cyber-emergency-btn {
+  background: #e11d48;
+  border-color: #e11d48;
+  color: #ffffff;
+}
+.cyber-faq-shortcut-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 14px;
+  padding: 16px 20px;
+  margin-bottom: 24px;
+  border-radius: 16px;
+  background: rgba(7, 20, 42, 0.78);
+  border: 1px solid rgba(0, 229, 255, 0.28);
+}
+.cyber-faq-shortcut-banner p {
+  margin-top: 4px;
+  font-size: 0.92rem;
+  color: var(--text-muted);
+}
+:host-context(body.cyber-light-theme) .cyber-emergency-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 14px;
+  padding: 18px 20px;
+  margin-bottom: 16px;
+  border-radius: 16px;
+  background: rgba(255, 21, 61, 0.12);
+  border: 1.5px solid rgba(255, 21, 61, 0.45);
+}
+.cyber-emergency-banner p {
+  margin-top: 4px;
+  font-size: 0.92rem;
+  color: #fecdd3;
+}
+.cyber-emergency-btn {
+  min-height: 48px;
+}
+:host-context(body.cyber-light-theme) .cyber-emergency-banner {
+  background: #fff1f2;
+  border-color: #e11d48;
+  color: #881337;
+}
+:host-context(body.cyber-light-theme) .cyber-emergency-banner p {
+  color: #9f1239;
+}
+:host-context(body.cyber-light-theme) .cyber-emergency-btn {
+  background: #e11d48;
+  border-color: #e11d48;
+  color: #ffffff;
+}
+.cyber-faq-shortcut-banner {
+  background: #ffffff;
+  border-color: rgba(2, 132, 199, 0.24);
+  color: #0f172a;
+}
+:host-context(body.cyber-light-theme) .cyber-faq-shortcut-banner p {
+  color: #475569;
+}
+
 @media (max-width: 1024px) {
   .cyber-home-hub {
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -974,7 +1073,8 @@
 
 @media (max-width: 820px) {
   .cyber-focused-section {
-    padding-top: 86px !important;
+    padding-top: 92px !important;
+    scroll-margin-top: 84px;
   }
 
   .cyber-home-section {
@@ -1011,15 +1111,15 @@
     flex-direction: column;
     align-items: center;
     justify-content: center;
-    gap: 2px;
-    min-height: 54px;
-    padding: 6px 4px;
+    gap: 3px;
+    min-height: 58px;
+    padding: 6px 2px;
     background: transparent;
     border: none;
     border-radius: 10px;
     color: #94a3b8;
     font-family: inherit;
-    font-size: 0.72rem;
+    font-size: clamp(12px, 3.2vw, 13.5px);
     font-weight: 700;
     cursor: pointer;
   }
@@ -1054,21 +1154,25 @@
   .cyber-dock-label {
     line-height: 1.1;
     white-space: nowrap;
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
   }
 }
 
 @media (max-width: 640px) {
   .topic-filter-container {
-    flex-wrap: nowrap !important;
+    flex-wrap: wrap !important;
     justify-content: flex-start !important;
-    overflow-x: auto;
-    padding-bottom: 8px;
-    -webkit-overflow-scrolling: touch;
+    gap: 8px;
+    margin-bottom: 24px;
   }
 
   .topic-filter-btn {
     width: auto !important;
-    flex: 0 0 auto;
+    flex: 1 1 auto;
+    min-height: 44px;
+    padding: 8px 12px;
     white-space: nowrap;
   }
 
@@ -1089,7 +1193,16 @@
   }
 
   .cyber-back-btn {
-    width: 100%;
+    width: auto;
+    min-height: 44px;
     justify-content: center;
+  }
+
+  .cyber-faq-shortcut-banner .btn,
+  .cyber-emergency-banner .cyber-emergency-btn {
+    width: 100%;
+    min-height: 48px;
+    white-space: normal;
+    text-align: center;
   }
 }

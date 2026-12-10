@@ -6,7 +6,7 @@ import { App } from './app';
 import { QUIZ_QUESTIONS, TOPICS_DATA } from './core/topics-data';
 import { FONT_SCALE_LEVELS, FONT_SCALE_STORAGE_KEY } from './services/font-size.service';
 import { CYBER_APPEARANCE_STORAGE_KEY, CYBER_STATIC_STORAGE_KEY } from './services/theme.service';
-import { SIMPLE_TUTORIAL_SEEN_KEY } from './services/site-mode.service';
+import { PREFERRED_MODE_STORAGE_KEY, SIMPLE_TUTORIAL_SEEN_KEY } from './services/site-mode.service';
 import { HELP_CHANNELS } from './core/shared-content';
 
 describe('App (Dual Experience: Mode Selector, Focused Navigation, Cybernetic & Simple)', () => {
@@ -39,7 +39,8 @@ describe('App (Dual Experience: Mode Selector, Focused Navigation, Cybernetic & 
       'cyber-mode-active',
       'simple-mode-active',
       'cyber-light-theme',
-      'cyber-static-mode'
+      'cyber-static-mode',
+      'cyber-motion-enabled'
     );
     document.body.removeAttribute('data-cyber-appearance');
     document.body.removeAttribute('data-cyber-static');
@@ -47,6 +48,7 @@ describe('App (Dual Experience: Mode Selector, Focused Navigation, Cybernetic & 
     localStorage.removeItem(CYBER_APPEARANCE_STORAGE_KEY);
     localStorage.removeItem(CYBER_STATIC_STORAGE_KEY);
     localStorage.removeItem(SIMPLE_TUTORIAL_SEEN_KEY);
+    localStorage.removeItem(PREFERRED_MODE_STORAGE_KEY);
     localStorage.removeItem('cybertech-simple-prefs');
     document.documentElement.style.removeProperty('--font-scale');
 
@@ -71,6 +73,7 @@ describe('App (Dual Experience: Mode Selector, Focused Navigation, Cybernetic & 
   it('should create the app and display the mode lock screen first', () => {
     expect(fixture.componentInstance).toBeTruthy();
     expect(compiled.querySelector('#modeLockScreen')).toBeTruthy();
+    expect(compiled.querySelector('app-cybernetic-site')).toBeNull();
     expect(compiled.querySelector('#chooseSimpleModeBtn')).toBeTruthy();
     expect(compiled.querySelector('#chooseCyberModeBtn')).toBeTruthy();
   });
@@ -512,5 +515,108 @@ describe('App (Dual Experience: Mode Selector, Focused Navigation, Cybernetic & 
     enterSimpleMode();
     expect(document.body.classList.contains('cyber-light-theme')).toBe(false);
     expect(document.body.classList.contains('cyber-static-mode')).toBe(false);
+  });
+
+  it('supports compact mobile toolbar toggle, mobile menu lock return, and HUD close button', () => {
+    enterSimpleMode();
+    compiled.querySelector<HTMLButtonElement>('#closeTutorialBtn')?.click();
+    fixture.detectChanges();
+
+    const toolbar = compiled.querySelector<HTMLElement>('.a11y-toolbar')!;
+    const mobileA11yBtn = compiled.querySelector<HTMLButtonElement>('#simpleMobileA11yToggleBtn')!;
+    expect(toolbar.classList.contains('is-mobile-open')).toBe(false);
+    mobileA11yBtn.click();
+    fixture.detectChanges();
+    expect(toolbar.classList.contains('is-mobile-open')).toBe(true);
+    expect(compiled.querySelector('#simpleSettingsPanel')).toBeTruthy();
+
+    // Mobile Menu opens drawer with Trocar modo
+    compiled.querySelector<HTMLButtonElement>('#simpleMobileMenuBtn')!.click();
+    fixture.detectChanges();
+    const mobileLockBtn = compiled.querySelector<HTMLButtonElement>('#simpleMobileBackToLockBtn')!;
+    expect(mobileLockBtn).toBeTruthy();
+    mobileLockBtn.click();
+    fixture.detectChanges();
+    expect(compiled.querySelector('#modeLockScreen')).toBeTruthy();
+
+    // Cybernetic HUD close button
+    enterCyberneticMode();
+    const hud = compiled.querySelector<HTMLElement>('#tacticalHud')!;
+    compiled.querySelector<HTMLButtonElement>('#cyberHudToggleBtn')!.click();
+    fixture.detectChanges();
+    expect(hud.classList.contains('is-open')).toBe(true);
+    compiled.querySelector<HTMLButtonElement>('#closeHudBtn')!.click();
+    fixture.detectChanges();
+    expect(hud.classList.contains('is-open')).toBe(false);
+  });
+
+  it('provides Help-to-FAQ shortcuts, quiz progress bars, and collapsible guide sections in Simple Mode', () => {
+    enterSimpleMode();
+    compiled.querySelector<HTMLButtonElement>('#closeTutorialBtn')?.click();
+    fixture.detectChanges();
+
+    // Materiais modal uses collapsible details for calm mobile reading
+    compiled.querySelector<HTMLButtonElement>('#simpleHubCard-materiais')!.click();
+    fixture.detectChanges();
+    compiled.querySelector<HTMLButtonElement>('.simple-card-action')!.click();
+    fixture.detectChanges();
+    expect(compiled.querySelectorAll('.simple-modal-details').length).toBe(4);
+    compiled.querySelector<HTMLButtonElement>('.simple-modal-close')!.click();
+    fixture.detectChanges();
+
+    // Quiz progress bar renders in Simple Mode
+    compiled.querySelector<HTMLButtonElement>('#simpleBottomNav-quiz')!.click();
+    fixture.detectChanges();
+    const simpleFill = compiled.querySelector<HTMLElement>('.simple-quiz-progress-fill');
+    expect(simpleFill).toBeTruthy();
+
+    // Ajuda -> FAQ shortcut navigates directly to Dúvidas
+    compiled.querySelector<HTMLButtonElement>('#simpleBottomNav-ajuda')!.click();
+    fixture.detectChanges();
+    compiled.querySelector<HTMLButtonElement>('#simpleAjudaToFaqBtn')!.click();
+    fixture.detectChanges();
+    expect(compiled.querySelector('#simple-faq')).toBeTruthy();
+
+    // Same Help -> FAQ shortcut and quiz progress bar in Cybernetic Mode
+    compiled.querySelector<HTMLButtonElement>('#simpleBackToLockBtn')!.click();
+    fixture.detectChanges();
+    enterCyberneticMode();
+    compiled.querySelector<HTMLButtonElement>('#cyberBottomNav-quiz')!.click();
+    fixture.detectChanges();
+    expect(compiled.querySelector('#quizProgressFill')).toBeTruthy();
+
+    compiled.querySelector<HTMLButtonElement>('#cyberBottomNav-ajuda')!.click();
+    fixture.detectChanges();
+    expect(compiled.querySelector<HTMLAnchorElement>('#cyberEmergencyCallBtn')?.getAttribute('href')).toBe('tel:100');
+    compiled.querySelector<HTMLButtonElement>('#cyberAjudaToFaqBtn')!.click();
+    fixture.detectChanges();
+    expect(compiled.querySelector('#faq')?.hasAttribute('hidden')).toBe(false);
+  });
+
+  it('renders visual icons on Simple Home/Tutorial and 1-tap tel:100 emergency help button', () => {
+    enterSimpleMode();
+    expect(compiled.querySelector('.simple-tutorial-visual')).toBeTruthy();
+    expect(compiled.querySelectorAll('.simple-tutorial-dot').length).toBe(5);
+    compiled.querySelector<HTMLButtonElement>('#closeTutorialBtn')!.click();
+    fixture.detectChanges();
+
+    expect(compiled.querySelectorAll('.simple-hub-icon').length).toBe(5);
+    compiled.querySelector<HTMLButtonElement>('#simpleBottomNav-ajuda')!.click();
+    fixture.detectChanges();
+    expect(compiled.querySelector<HTMLAnchorElement>('#simpleEmergencyCallBtn')?.getAttribute('href')).toBe('tel:100');
+  });
+
+  it('activates cyber-motion-enabled on entering Cybernetic Mode and removes it when static mode is turned on', () => {
+    enterCyberneticMode();
+    expect(document.body.classList.contains('cyber-motion-enabled')).toBe(true);
+    expect(document.body.classList.contains('cyber-static-mode')).toBe(false);
+
+    compiled.querySelector<HTMLButtonElement>('#cyberHudToggleBtn')!.click();
+    fixture.detectChanges();
+    compiled.querySelector<HTMLButtonElement>('#staticModeToggleBtn')!.click();
+    fixture.detectChanges();
+
+    expect(document.body.classList.contains('cyber-static-mode')).toBe(true);
+    expect(document.body.classList.contains('cyber-motion-enabled')).toBe(false);
   });
 });

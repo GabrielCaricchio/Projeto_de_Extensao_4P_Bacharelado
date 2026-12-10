@@ -36,6 +36,7 @@ interface SimpleChatMessage {
 }
 
 interface TutorialStep {
+  icon: 'home' | 'book' | 'sliders' | 'chat' | 'shield';
   title: string;
   summary: string;
   tip: string;
@@ -54,44 +55,49 @@ const PREFS_STORAGE_KEY = 'cybertech-simple-prefs';
 
 const TUTORIAL_STEPS: TutorialStep[] = [
   {
+    icon: 'home',
     title: '1. Bem-vindo ao CyberTech Simples',
     summary:
       'Esta versão foi feita para ser calma e fácil de entender. Cada área do site abre separada, sem telas longas ou animações rápidas.',
-    tip: 'Você pode tocar nos cartões grandes da tela inicial ou usar os botões do menu.'
+    tip: 'Você pode tocar nos cartões grandes da tela inicial ou usar os botões de baixo.'
   },
   {
+    icon: 'book',
     title: '2. Abra os 15 guias em Materiais',
     summary:
       'Todos os 15 assuntos educativos ficam guardados dentro da área "Materiais". Lá você pode buscar por palavra, escolher uma categoria e voltar para o Início quando quiser.',
-    tip: 'Use o botão "Voltar ao Início" sempre que quiser mudar de área.'
+    tip: 'Use o botão "Voltar para o Início" sempre que quiser mudar de área.'
   },
   {
-    title: '3. Ajuste tema, letra e conforto visual',
+    icon: 'sliders',
+    title: '3. Ajuste letra, tema e leitura',
     summary:
-      'Logo abaixo do cabeçalho ficam os botões rápidos de Tema (Claro ou Escuro) e Tamanho da Letra (A− e A+). Em "Mais ajustes", você encontra Alto Contraste, cores e Fonte Fácil.',
+      'Logo abaixo do topo ficam os botões A− e A+ para aumentar a letra e o botão "Ajustes" com tema claro, escuro, alto contraste e fonte fácil.',
     tip: 'Suas escolhas ficam salvas automaticamente neste aparelho.'
   },
   {
+    icon: 'chat',
     title: '4. Tire dúvidas com o CyberBot',
     summary:
-      'Na área "CyberBot", você pode clicar em uma pergunta pronta ou escrever sua dúvida com suas próprias palavras e apertar Enviar.',
+      'Na área "Chat", você pode tocar em uma pergunta pronta ou escrever sua dúvida com suas próprias palavras e apertar Enviar.',
     tip: 'Nunca digite senhas reais, documentos ou dados pessoais no bate-papo.'
   },
   {
-    title: '5. Pratique no Quiz e acesse Ajuda',
+    icon: 'shield',
+    title: '5. Pratique no Quiz e peça Ajuda',
     summary:
-      'Nas áreas "Quiz", "Dúvidas" e "Ajuda", você treina situações do dia a dia e encontra canais gratuitos e oficiais no Brasil (SaferNet, Disque 100 e CERT.br).',
-    tip: 'Você pode abrir este tutorial novamente a qualquer momento pelo botão "Tutorial".'
+      'Nas áreas "Quiz", "Dúvidas" e "Ajuda", você treina situações do dia a dia e encontra canais gratuitos e oficiais no Brasil, incluindo ligação gratuita para o Disque 100.',
+    tip: 'Você pode abrir este tutorial novamente a qualquer momento pelo menu.'
   }
 ];
 
 const QUICK_PROMPTS = [
-  { label: 'O que é phishing?', prompt: 'O que é phishing e como reconhecer links falsos?' },
+  { label: 'Link falso (phishing)?', prompt: 'O que é phishing e como reconhecer links falsos?' },
   { label: 'Golpe do Pix', prompt: 'Como saber se um pedido de Pix é golpe?' },
-  { label: 'Criar senha forte', prompt: 'Dicas da CyberTech para criar senhas fortes e ativar MFA' },
+  { label: 'Senha fácil e forte', prompt: 'Dicas da CyberTech para criar senhas fortes e ativar MFA' },
   { label: 'Cyberbullying', prompt: 'O que fazer se eu ou alguém sofrer cyberbullying?' },
   { label: 'IA nos estudos', prompt: 'Como usar inteligência artificial nos estudos de forma ética sem colar?' },
-  { label: 'Evitar vírus', prompt: 'Como identificar vírus e malwares em jogos e downloads?' }
+  { label: 'Vírus no celular', prompt: 'Como identificar vírus e malwares em jogos e downloads?' }
 ];
 
 @Component({
@@ -108,6 +114,7 @@ export class SimpleSiteComponent {
 
   private readonly chatFeedRef = viewChild<ElementRef<HTMLElement>>('simpleChatFeed');
   private readonly chatInputRef = viewChild<ElementRef<HTMLInputElement>>('simpleChatInput');
+  private readonly quizNextWrapRef = viewChild<ElementRef<HTMLElement>>('simpleQuizNextWrap');
 
   readonly activeSection = this.siteMode.activeSection;
   readonly navItems = SECTION_NAV_ITEMS;
@@ -123,6 +130,7 @@ export class SimpleSiteComponent {
   readonly readingGuideY = signal<number>(240);
 
   readonly mobileMenuOpen = signal<boolean>(false);
+  readonly mobileToolbarExpanded = signal<boolean>(false);
   readonly settingsOpen = signal<boolean>(false);
   readonly shortcutsModalOpen = signal<boolean>(false);
 
@@ -187,15 +195,13 @@ export class SimpleSiteComponent {
   readonly canIncreaseFont = computed(() => this.fontSize.canIncrease());
 
   private lastFocusedBeforeModal: HTMLElement | null = null;
-  private lastHandledTutorialTrigger = 0;
 
   constructor() {
     this.loadPreferences();
 
     effect(() => {
-      const trigger = this.siteMode.tutorialTriggerCount();
-      if (trigger > this.lastHandledTutorialTrigger) {
-        this.lastHandledTutorialTrigger = trigger;
+      this.siteMode.tutorialTriggerCount();
+      if (this.siteMode.consumePendingTutorial()) {
         this.openTutorial();
       }
     });
@@ -233,11 +239,20 @@ export class SimpleSiteComponent {
 
   navigateTo(section: SiteSection): void {
     this.mobileMenuOpen.set(false);
+    this.mobileToolbarExpanded.set(false);
     this.siteMode.navigateTo(section);
   }
 
   toggleSettingsPanel(): void {
     this.settingsOpen.update((open) => !open);
+  }
+
+  toggleMobileToolbar(): void {
+    this.mobileToolbarExpanded.update((open) => {
+      const next = !open;
+      this.settingsOpen.set(next);
+      return next;
+    });
   }
 
   private loadPreferences(): void {
@@ -511,6 +526,12 @@ export class SimpleSiteComponent {
     if (chosen?.isSafe) {
       this.quizScore.update((s) => s + 1);
     }
+    setTimeout(() => {
+      const nextEl = this.quizNextWrapRef()?.nativeElement;
+      if (nextEl && typeof nextEl.scrollIntoView === 'function') {
+        nextEl.scrollIntoView({ behavior: 'auto', block: 'nearest' });
+      }
+    }, 30);
   }
 
   nextQuizQuestion(): void {
@@ -568,8 +589,9 @@ export class SimpleSiteComponent {
         this.toggleShortcutsModal(false);
         return;
       }
-      if (this.settingsOpen()) {
+      if (this.settingsOpen() || this.mobileToolbarExpanded()) {
         this.settingsOpen.set(false);
+        this.mobileToolbarExpanded.set(false);
         return;
       }
       if (this.mobileMenuOpen()) {
@@ -613,6 +635,7 @@ export class SimpleSiteComponent {
 
   backToLockScreen(): void {
     this.mobileMenuOpen.set(false);
+    this.mobileToolbarExpanded.set(false);
     this.settingsOpen.set(false);
     this.activeTopic.set(null);
     this.tutorialOpen.set(false);

@@ -123,7 +123,17 @@ export class CyberneticSiteComponent {
     };
     const el = document.getElementById(sectionIdMap[section]);
     if (!el) return;
-    el.querySelectorAll('[data-reveal]').forEach((node) => node.classList.add('in'));
+    const reveals = Array.from(el.querySelectorAll('[data-reveal]'));
+    if (isMotionDisabled()) {
+      reveals.forEach((node) => node.classList.add('in'));
+      return;
+    }
+    reveals.forEach((node) => node.classList.remove('in'));
+    requestAnimationFrame(() => {
+      requestAnimationFrame(() => {
+        reveals.forEach((node) => node.classList.add('in'));
+      });
+    });
   }
 
   backToLockScreen(): void {
@@ -184,10 +194,20 @@ export class CyberneticSiteComponent {
     const initCyberCursor = () => {
       const cursor = $('#cyberCursor');
       if (!cursor) return;
-      if (!env.fine) {
+      if (!env.fine || window.innerWidth <= 1024) {
         cursor.style.display = 'none';
         return;
       }
+
+      listen(window, 'resize', () => {
+        if (window.innerWidth <= 1024) {
+          cursor.style.display = 'none';
+          cursor.style.opacity = '0';
+          cursor.classList.remove('hovering');
+        } else if (env.fine) {
+          cursor.style.display = '';
+        }
+      });
 
       let px = pointer.x;
       let py = pointer.y;
@@ -571,16 +591,14 @@ export class CyberneticSiteComponent {
         finishNow();
       } else {
         steps.forEach((s) => at(s[0], s[1]));
-        ['wheel', 'touchstart', 'keydown'].forEach((ev) => {
-          listen(
-            window,
-            ev,
-            () => {
-              if (performance.now() / 1000 - scene.start < 3.4) finishNow();
-            },
-            { once: true, passive: true }
-          );
-        });
+        listen(
+          window,
+          'wheel',
+          () => {
+            if (performance.now() / 1000 - scene.start < 3.4) finishNow();
+          },
+          { once: true, passive: true }
+        );
       }
       unsubscribers.push(
         theme.onStaticModeChange((enabled) => {
@@ -890,11 +908,14 @@ export class CyberneticSiteComponent {
           return;
         }
         const h = vh || window.innerHeight;
-        const rects = pending.map((el) => el.getBoundingClientRect());
+        const rects = pending.map((el) => ({
+          hidden: Boolean(el.closest('[hidden]')),
+          rect: el.getBoundingClientRect()
+        }));
         const still: HTMLElement[] = [];
         pending.forEach((el, i) => {
-          const r = rects[i];
-          if (r.top < h * 0.9) el.classList.add('in');
+          const { hidden, rect } = rects[i];
+          if (!hidden && rect.top < h * 0.9) el.classList.add('in');
           else still.push(el);
         });
         pending = still;
@@ -1245,6 +1266,7 @@ export class CyberneticSiteComponent {
     const initInteractiveQuiz = () => {
       const stepIndicator = $('#quizStepIndicator');
       const scoreBadge = $('#quizScoreText');
+      const progressFill = $('#quizProgressFill');
       const scenarioText = $('#quizScenarioText');
       const questionTitle = $('#quizQuestionTitle');
       const optionsContainer = $('#quizOptionsContainer');
@@ -1271,6 +1293,9 @@ export class CyberneticSiteComponent {
 
         if (stepIndicator) stepIndicator.textContent = `PERGUNTA ${idx + 1} DE ${QUIZ_QUESTIONS.length}`;
         if (scoreBadge) scoreBadge.textContent = `PONTUAÇÃO: ${score} / ${QUIZ_QUESTIONS.length}`;
+        if (progressFill) {
+          progressFill.style.width = `${(((idx + 1) / QUIZ_QUESTIONS.length) * 100).toFixed(1)}%`;
+        }
         if (scenarioText) scenarioText.textContent = q.scenario;
         if (questionTitle) questionTitle.textContent = q.question;
 
@@ -1337,6 +1362,11 @@ export class CyberneticSiteComponent {
                 ? `<span>Próxima Pergunta</span><svg class="arrow-icon" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M3 8H13M13 8L8.5 3.5M13 8L8.5 12.5" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>`
                 : `<span>Ver Resultado Final</span><svg class="arrow-icon" viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="M6 3.5h8v4a4 4 0 0 1-8 0v-4Z" stroke="currentColor" stroke-width="1.7"/><path d="M6 5H3.8a1.3 1.3 0 0 0-1.3 1.3v.7A2.5 2.5 0 0 0 5 9.5h1M14 5h2.2a1.3 1.3 0 0 1 1.3 1.3v.7A2.5 2.5 0 0 1 15 9.5h-1M10 11.5v3.8M7 16.5h6" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>`;
             nextBtn.style.display = 'inline-flex';
+            if (typeof nextBtn.scrollIntoView === 'function') {
+              window.setTimeout(() => {
+                nextBtn.scrollIntoView({ behavior: isMotionDisabled() ? 'auto' : 'smooth', block: 'end' });
+              }, 30);
+            }
           });
 
           optionsContainer.appendChild(btn);
