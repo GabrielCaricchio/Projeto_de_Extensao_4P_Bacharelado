@@ -75,14 +75,6 @@ export const quad = (p0: [number, number], c: [number, number], p2: [number, num
 };
 
 export const CYAN: [number, number, number] = [0, 229, 255];
-<<<<<<< HEAD
-export const RED: [number, number, number] = [255, 21, 61];
-export const accent = (mix: number): [number, number, number] => [
-  Math.round(lerp(CYAN[0], RED[0], mix)),
-  Math.round(lerp(CYAN[1], RED[1], mix)),
-  Math.round(lerp(CYAN[2], RED[2], mix))
-];
-=======
 export const LIGHT_CYAN: [number, number, number] = [2, 118, 196];
 export const RED: [number, number, number] = [255, 21, 61];
 export const LIGHT_RED: [number, number, number] = [220, 38, 38];
@@ -95,15 +87,11 @@ export const accent = (mix: number): [number, number, number] => {
     Math.round(lerp(base[2], alert[2], mix))
   ];
 };
->>>>>>> c22c79f (feat: modo claro e animação estática)
 export const rgba = (c: [number, number, number], a: number) => `rgba(${c[0]},${c[1]},${c[2]},${a})`;
 
 export const env = {
   reduced: false,
-<<<<<<< HEAD
-=======
   light: false,
->>>>>>> c22c79f (feat: modo claro e animação estática)
   fine: true,
   mobile: false
 };
@@ -147,9 +135,6 @@ export class AnimationLoop {
   public targetMix = 0;
   public scrollVel = 0;
 
-<<<<<<< HEAD
-  private frame = (now: number) => {
-=======
   public paused = false;
 
   private frame = (now: number) => {
@@ -157,7 +142,6 @@ export class AnimationLoop {
       this.raf = 0;
       return;
     }
->>>>>>> c22c79f (feat: modo claro e animação estática)
     const dt = Math.min(0.05, (now - this.last) / 1000);
     this.last = now;
 
@@ -175,26 +159,17 @@ export class AnimationLoop {
         t.fn(dt, now / 1000);
       }
     });
-<<<<<<< HEAD
-    this.raf = anyActive ? requestAnimationFrame(this.frame) : 0;
-  };
-
-  wake(): void {
-=======
     this.raf = anyActive && !this.paused ? requestAnimationFrame(this.frame) : 0;
   };
 
   wake(): void {
     if (this.paused) return;
->>>>>>> c22c79f (feat: modo claro e animação estática)
     if (!this.raf && typeof requestAnimationFrame !== 'undefined') {
       this.last = performance.now();
       this.raf = requestAnimationFrame(this.frame);
     }
   }
 
-<<<<<<< HEAD
-=======
   pause(): void {
     this.paused = true;
     if (this.raf) {
@@ -207,8 +182,6 @@ export class AnimationLoop {
     this.paused = false;
     this.wake();
   }
-
->>>>>>> c22c79f (feat: modo claro e animação estática)
   add(fn: (dt: number, t: number) => void, opts?: { active?: boolean }): LoopTask {
     const task: LoopTask = { fn, active: !(opts && opts.active === false) };
     this.tasks.add(task);
@@ -221,26 +194,18 @@ export class AnimationLoop {
   }
 
   stopAll(): void {
-<<<<<<< HEAD
-=======
     this.paused = false;
->>>>>>> c22c79f (feat: modo claro e animação estática)
     if (this.raf) {
       cancelAnimationFrame(this.raf);
       this.raf = 0;
     }
     this.tasks.clear();
-<<<<<<< HEAD
-=======
     CANVAS_CONTROLLERS.clear();
->>>>>>> c22c79f (feat: modo claro e animação estática)
   }
 }
 
 export const Loop = new AnimationLoop();
 
-<<<<<<< HEAD
-=======
 interface CanvasController {
   drawStill: () => void;
   setStatic: (isStatic: boolean) => void;
@@ -266,8 +231,6 @@ export function setEngineLightMode(isLight: boolean): void {
   env.light = isLight;
   redrawAllCanvases();
 }
-
->>>>>>> c22c79f (feat: modo claro e animação estática)
 export function gate(el: HTMLElement, task: LoopTask, margin?: string): void {
   if (typeof window === 'undefined' || !('IntersectionObserver' in window)) {
     task.active = true;
@@ -331,23 +294,6 @@ export function animateCanvas(
   if (!c || !c.ctx) return null;
   opts = opts || {};
   const prev = c.onResize;
-<<<<<<< HEAD
-  if (env.reduced && !opts.alwaysAnimate) {
-    const still = () => {
-      if (prev) prev();
-      draw(0, opts?.staticTime || 6, true);
-    };
-    c.onResize = still;
-    still();
-    return null;
-  }
-  const task = Loop.add((dt, t) => draw(dt, t, false));
-  c.onResize = () => {
-    if (prev) prev();
-    if (!task.active) draw(0, performance.now() / 1000, false);
-  };
-  gate(c.canvas, task, opts.margin);
-=======
   const staticTime = opts.staticTime || 6;
   const task = Loop.add((dt, t) => draw(dt, t, false), { active: false });
 
@@ -384,7 +330,6 @@ export function animateCanvas(
 
   CANVAS_CONTROLLERS.add({ drawStill, setStatic: applyStaticState });
   applyStaticState(env.reduced);
->>>>>>> c22c79f (feat: modo claro e animação estática)
   return task;
 }
 
@@ -856,11 +801,7 @@ export class WorldScene {
       ctx.fill();
       if (labelOn && k > 0.8) {
         ctx.font = '10px "JetBrains Mono", monospace';
-<<<<<<< HEAD
-        ctx.fillStyle = 'rgba(255,255,255,0.7)';
-=======
         ctx.fillStyle = env.light ? 'rgba(15,23,42,0.78)' : 'rgba(255,255,255,0.7)';
->>>>>>> c22c79f (feat: modo claro e animação estática)
         ctx.fillText(hero ? hb.tag : hb.name, p[0] + 9, p[1] - 8);
       }
     });
@@ -929,17 +870,10 @@ export class WorldScene {
         ctx.lineWidth = a.o.cat === 'ransomware' ? 2.2 : 1.5;
         ctx.stroke();
         if (a.p < 1) {
-<<<<<<< HEAD
-          glow(ctx, 'red', hp[0], hp[1], 13, 0.95);
-          ctx.beginPath();
-          ctx.arc(hp[0], hp[1], 2.4, 0, 6.283);
-          ctx.fillStyle = '#FFD0D6';
-=======
           glow(ctx, 'red', hp[0], hp[1], 13, env.light ? 0.55 : 0.95);
           ctx.beginPath();
           ctx.arc(hp[0], hp[1], 2.4, 0, 6.283);
           ctx.fillStyle = env.light ? '#DC2626' : '#FFD0D6';
->>>>>>> c22c79f (feat: modo claro e animação estática)
           ctx.fill();
         } else {
           this.ripples.push({ lon: a.h.lon, lat: a.h.lat, start: t, max: 30, col: 'g', life: 0.9 });
