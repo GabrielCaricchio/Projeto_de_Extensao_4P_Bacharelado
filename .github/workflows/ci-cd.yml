@@ -63,14 +63,29 @@ jobs:
           java-version: "21"
           cache: maven
 
-      - name: Ensure Maven Wrapper is executable
-        run: chmod +x mvnw
+      - name: Cache Maven Wrapper distribution
+        uses: actions/cache@v4
+        with:
+          path: ~/.m2/wrapper
+          key: ${{ runner.os }}-mvnw-${{ hashFiles('back-end/.mvn/wrapper/maven-wrapper.properties') }}
 
       - name: Run unit tests
-        run: ./mvnw -B test
+        run: |
+          if command -v mvn >/dev/null 2>&1; then
+            mvn -B test
+          else
+            chmod +x mvnw
+            ./mvnw -B test
+          fi
 
       - name: Verify JAR packaging
-        run: ./mvnw -B package -DskipTests
+        run: |
+          if command -v mvn >/dev/null 2>&1; then
+            mvn -B package -DskipTests
+          else
+            chmod +x mvnw
+            ./mvnw -B package -DskipTests
+          fi
 
   test-chatbot:
     name: Chatbot Tests (FastAPI)
