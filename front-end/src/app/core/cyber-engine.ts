@@ -134,7 +134,6 @@ export class AnimationLoop {
   public mix = 0;
   public targetMix = 0;
   public scrollVel = 0;
-
   public paused = false;
 
   private frame = (now: number) => {
@@ -182,6 +181,7 @@ export class AnimationLoop {
     this.paused = false;
     this.wake();
   }
+
   add(fn: (dt: number, t: number) => void, opts?: { active?: boolean }): LoopTask {
     const task: LoopTask = { fn, active: !(opts && opts.active === false) };
     this.tasks.add(task);
@@ -231,6 +231,7 @@ export function setEngineLightMode(isLight: boolean): void {
   env.light = isLight;
   redrawAllCanvases();
 }
+
 export function gate(el: HTMLElement, task: LoopTask, margin?: string): void {
   if (typeof window === 'undefined' || !('IntersectionObserver' in window)) {
     task.active = true;

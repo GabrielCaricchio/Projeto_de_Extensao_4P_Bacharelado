@@ -119,31 +119,6 @@
   color: var(--text-muted, #94A3B8);
 }
 
-.chatbot-telemetry-badge {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  font-family: 'JetBrains Mono', monospace;
-  font-size: 0.72rem;
-  color: var(--chat-telemetry-text);
-  background: var(--chat-telemetry-bg);
-  padding: 6px 14px;
-  border-radius: 20px;
-  border: 1px solid var(--chat-telemetry-border);
-}
-
-.telemetry-status-light {
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  background: var(--accent-green);
-  box-shadow: 0 0 6px var(--accent-green);
-}
-
-.telemetry-text strong {
-  color: var(--accent-green);
-}
-
 /* Sugestões de Perguntas Rápidas */
 .chatbot-suggestions-bar {
   padding: 14px 24px;
