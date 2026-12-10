@@ -116,7 +116,7 @@ A base pedagógica do **CyberTech** contempla os 11 temas obrigatórios do proje
 Para rodar o projeto localmente, certifique-se de ter instalado:
 
 - **Docker** e **Docker Compose** (recomendado para inicialização unificada); **OU**
-- **Node.js** v20+ e **npm** v10+ (para o Front-end);
+- **Node.js** v26+ e **npm** v12+ (compatível com Node 22/24/26, para o servidor e o Front-end);
 - **JDK 21** (Java Development Kit) e **Maven** (o projeto já inclui o wrapper `mvnw`);
 - **Python** 3.10 ou 3.11 (para o Chatbot).
 

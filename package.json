@@ -1,0 +1,23 @@
+{
+  "name": "cybertech-platform",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": "^22.22.3 || ^24.15.0 || >=26.0.0",
+    "npm": ">=10.0.0"
+  },
+  "workspaces": [
+    "front-end"
+  ],
+  "scripts": {
+    "dev": "npm run build && node scripts/local-server.mjs",
+    "build": "npm --workspace=front-end run build",
+    "start": "node scripts/local-server.mjs",
+    "lint": "node --check scripts/local-server.mjs && node --check lib/cyberbot.mjs && node --check api/chat.mjs && node --check api/health.mjs && npx tsc -p front-end/tsconfig.app.json --noEmit",
+    "test": "npm --workspace=front-end test -- --watch=false"
+  },
+  "dependencies": {
+    "dotenv": "^16.4.7"
+  }
+}

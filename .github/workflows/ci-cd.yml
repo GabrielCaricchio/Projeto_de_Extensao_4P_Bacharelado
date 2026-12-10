@@ -20,9 +20,6 @@ jobs:
   test-frontend:
     name: Front-end Tests & Build (Angular)
     runs-on: ubuntu-latest
-    defaults:
-      run:
-        working-directory: front-end
     env:
       CI: true
       NG_CLI_ANALYTICS: false
@@ -33,18 +30,18 @@ jobs:
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: "24"
+          node-version: "26"
           cache: npm
-          cache-dependency-path: front-end/package-lock.json
+          cache-dependency-path: package-lock.json
 
       - name: Install dependencies
         run: npm ci
 
       - name: Run unit tests and coverage (Vitest)
-        run: npm test -- --watch=false --coverage
+        run: npm --workspace=front-end test -- --watch=false --coverage
 
       - name: Build production bundle
-        run: npm run build
+        run: npm --workspace=front-end run build
 
   test-backend:
     name: Back-end Tests & Package (Spring Boot)
@@ -63,20 +60,10 @@ jobs:
           java-version: "21"
           cache: maven
 
-      - name: Cache Maven Wrapper distribution
-        uses: actions/cache@v4
-        with:
-          path: ~/.m2/wrapper
-          key: ${{ runner.os }}-maven-wrapper-${{ hashFiles('back-end/.mvn/wrapper/maven-wrapper.properties') }}
-          restore-keys: |
-            ${{ runner.os }}-maven-wrapper-
-
       - name: Ensure Maven Wrapper is executable
         run: chmod +x mvnw
 
       - name: Run unit tests
-        env:
-          MVNW_VERBOSE: "true"
         run: ./mvnw -B test
 
       - name: Verify JAR packaging
@@ -147,7 +134,7 @@ jobs:
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: "24"
+          node-version: "26"
 
       - name: Install Vercel CLI
         run: npm install --global vercel@68.2.0

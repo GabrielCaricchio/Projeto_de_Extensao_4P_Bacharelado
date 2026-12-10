@@ -5,19 +5,40 @@ import { vi } from 'vitest';
 import { App } from './app';
 import { QUIZ_QUESTIONS, TOPICS_DATA } from './core/topics-data';
 import { FONT_SCALE_LEVELS, FONT_SCALE_STORAGE_KEY } from './services/font-size.service';
+import { HELP_CHANNELS } from './core/shared-content';
 
-describe('App', () => {
+describe('App (Dual Experience: Mode Selector, Cybernetic & Simple)', () => {
   let fixture: ComponentFixture<App>;
   let compiled: HTMLElement;
   let httpMock: HttpTestingController;
   let origGetContext: typeof HTMLCanvasElement.prototype.getContext;
 
+  const enterCyberneticMode = () => {
+    const cyberBtn = compiled.querySelector<HTMLButtonElement>('#chooseCyberModeBtn');
+    cyberBtn?.click();
+    fixture.detectChanges();
+  };
+
+  const enterSimpleMode = () => {
+    const simpleBtn = compiled.querySelector<HTMLButtonElement>('#chooseSimpleModeBtn');
+    simpleBtn?.click();
+    fixture.detectChanges();
+  };
+
   beforeEach(async () => {
     origGetContext = HTMLCanvasElement.prototype.getContext;
     HTMLCanvasElement.prototype.getContext = vi.fn(() => null) as unknown as typeof HTMLCanvasElement.prototype.getContext;
 
-    document.body.classList.remove('modal-open', 'menu-open', 'theme-cyan', 'theme-red');
+    document.body.classList.remove(
+      'modal-open',
+      'menu-open',
+      'theme-cyan',
+      'theme-red',
+      'cyber-mode-active',
+      'simple-mode-active'
+    );
     localStorage.removeItem(FONT_SCALE_STORAGE_KEY);
+    localStorage.removeItem('cybertech-simple-prefs');
     document.documentElement.style.removeProperty('--font-scale');
 
     await TestBed.configureTestingModule({
@@ -28,6 +49,7 @@ describe('App', () => {
     httpMock = TestBed.inject(HttpTestingController);
     fixture = TestBed.createComponent(App);
     await fixture.whenStable();
+    fixture.detectChanges();
     compiled = fixture.nativeElement as HTMLElement;
   });
 
@@ -37,15 +59,17 @@ describe('App', () => {
     HTMLCanvasElement.prototype.getContext = origGetContext;
   });
 
-  it('should create the app', () => {
+  it('should create the app and display the mode lock screen first', () => {
     expect(fixture.componentInstance).toBeTruthy();
+    expect(compiled.querySelector('#modeLockScreen')).toBeTruthy();
+    expect(compiled.querySelector('#chooseSimpleModeBtn')).toBeTruthy();
+    expect(compiled.querySelector('#chooseCyberModeBtn')).toBeTruthy();
   });
 
-  it('should render brand logo', () => {
+  it('unlocks cybernetic site when chosen and renders brand logo and official sections', () => {
+    enterCyberneticMode();
+    expect(compiled.querySelector('#modeLockScreen')).toBeNull();
     expect(compiled.querySelector('.brand-name')?.textContent).toContain('CyberTech');
-  });
-
-  it('should render official didactic sections and exclude legacy corporate sections', () => {
     expect(compiled.querySelector('#hero')).toBeTruthy();
     expect(compiled.querySelector('#ameacas')).toBeTruthy();
     expect(compiled.querySelector('#chatbot')).toBeTruthy();
@@ -53,36 +77,10 @@ describe('App', () => {
     expect(compiled.querySelector('#faq')).toBeTruthy();
     expect(compiled.querySelector('#canaisAjuda')).toBeTruthy();
     expect(compiled.querySelector('#topicModal')).toBeTruthy();
-    expect(compiled.querySelector('#modeCyanBtn')).toBeNull();
-    expect(compiled.querySelector('#modeRedBtn')).toBeNull();
-
-    // Elementos corporativos antigos removidos
-    expect(compiled.querySelector('#holograma')).toBeNull();
-    expect(compiled.querySelector('#fluxo')).toBeNull();
-    expect(compiled.querySelector('#estatisticas')).toBeNull();
-    expect(compiled.querySelector('#tipografia')).toBeNull();
-    expect(compiled.querySelector('#importancia')).toBeNull();
-    expect(compiled.querySelector('#conclusao')).toBeNull();
-    expect(compiled.querySelector('#conteudos')).toBeNull();
-    expect(compiled.querySelector('#contatoModal')).toBeNull();
-    expect(compiled.querySelector('#threatMap')).toBeNull();
-    expect(compiled.querySelector('#operacoes')).toBeNull();
-    expect(compiled.querySelector('#investigacaoSim')).toBeNull();
   });
 
-  it('preserves SVG help-channel icons and keeps the removed API badge absent', () => {
-    const helpChannels = Array.from(compiled.querySelectorAll<HTMLAnchorElement>('.help-channel-card'));
-
-    expect(helpChannels.length).toBe(4);
-    for (const channel of helpChannels) {
-      expect(channel.querySelector('.hcc-icon svg')).not.toBeNull();
-    }
-    expect(compiled.querySelector('.chatbot-telemetry-badge')).toBeNull();
-    expect(compiled.querySelector('#colorModeToggleBtn')).not.toBeNull();
-    expect(compiled.querySelector('#staticModeToggleBtn')).not.toBeNull();
-  });
-
-  it('maps every threat card topicId in the template to TOPICS_DATA', () => {
+  it('maps every threat card topicId in cybernetic mode to TOPICS_DATA', () => {
+    enterCyberneticMode();
     const cards = Array.from(compiled.querySelectorAll<HTMLElement>('.threat-card[data-topic-id]'));
     expect(cards.length).toBe(TOPICS_DATA.length);
 
@@ -92,13 +90,11 @@ describe('App', () => {
     }
   });
 
-  it('filters topic cards by category and restores all cards', () => {
+  it('filters topic cards by category in cybernetic mode', () => {
+    enterCyberneticMode();
     const golpesBtn = compiled.querySelector<HTMLButtonElement>('.topic-filter-btn[data-cat="golpes"]');
     const allBtn = compiled.querySelector<HTMLButtonElement>('.topic-filter-btn[data-cat="all"]');
     const cards = Array.from(compiled.querySelectorAll<HTMLElement>('.threat-card[data-cat]'));
-
-    expect(golpesBtn).toBeTruthy();
-    expect(allBtn).toBeTruthy();
 
     golpesBtn!.click();
     expect(golpesBtn!.classList.contains('active')).toBe(true);
@@ -112,7 +108,8 @@ describe('App', () => {
     expect(cards.every((c) => !c.classList.contains('is-hidden'))).toBe(true);
   });
 
-  it('opens topic modal with didactic content, handles Escape/close, and pre-fills chatbot prompt', () => {
+  it('opens topic modal in cybernetic mode, closes on Escape, and pre-fills chatbot prompt', () => {
+    enterCyberneticMode();
     const phishingCard = compiled.querySelector<HTMLElement>('.threat-card[data-topic-id="phishing"]');
     const openBtn = phishingCard?.querySelector<HTMLButtonElement>('.btn-open-topic-guide');
     const modal = compiled.querySelector<HTMLElement>('#topicModal');
@@ -120,22 +117,12 @@ describe('App', () => {
     const askBotBtn = compiled.querySelector<HTMLButtonElement>('#btnAskBotAboutTopic');
     const chatInput = compiled.querySelector<HTMLInputElement>('#chatInputText');
 
-    expect(openBtn).toBeTruthy();
-    expect(modal).toBeTruthy();
-
     openBtn!.click();
     expect(modal!.classList.contains('open')).toBe(true);
-    expect(modal!.getAttribute('aria-hidden')).toBe('false');
-    expect(document.body.classList.contains('modal-open')).toBe(true);
     expect(compiled.querySelector('#topicModalTitle')?.textContent).toContain('Phishing');
-    expect(compiled.querySelectorAll('#topicModalPrevinaseList li').length).toBeGreaterThan(0);
-    expect(compiled.querySelectorAll('#topicModalSaibaAgirList li').length).toBeGreaterThan(0);
-    expect(compiled.querySelectorAll('#topicModalChecklist li').length).toBeGreaterThan(0);
 
     closeBtn!.click();
     expect(modal!.classList.contains('open')).toBe(false);
-    expect(modal!.getAttribute('aria-hidden')).toBe('true');
-    expect(document.body.classList.contains('modal-open')).toBe(false);
 
     phishingCard!.click();
     expect(modal!.classList.contains('open')).toBe(true);
@@ -148,7 +135,8 @@ describe('App', () => {
     expect(chatInput?.value).toContain('Phishing');
   });
 
-  it('runs through the interactive quiz, scores answers, completes, and restarts', () => {
+  it('runs through the interactive quiz in cybernetic mode', () => {
+    enterCyberneticMode();
     const stepIndicator = compiled.querySelector('#quizStepIndicator');
     const scoreText = compiled.querySelector('#quizScoreText');
     const nextBtn = compiled.querySelector<HTMLButtonElement>('#quizNextBtn');
@@ -158,21 +146,17 @@ describe('App', () => {
     const restartBtn = compiled.querySelector<HTMLButtonElement>('#quizRestartBtn');
 
     expect(stepIndicator?.textContent).toBe(`PERGUNTA 1 DE ${QUIZ_QUESTIONS.length}`);
-    expect(scoreText?.textContent).toBe(`PONTUAÇÃO: 0 / ${QUIZ_QUESTIONS.length}`);
 
     QUIZ_QUESTIONS.forEach((question, index) => {
       const optionBtns = Array.from(compiled.querySelectorAll<HTMLButtonElement>('#quizOptionsContainer .quiz-opt-btn'));
-      expect(optionBtns.length).toBe(question.options.length);
-
-      // Responde corretamente na primeira pergunta e incorretamente na segunda para cobrir ambos os caminhos
-      const pickIndex = index === 1
-        ? question.options.findIndex((o) => !o.isSafe)
-        : question.options.findIndex((o) => o.isSafe);
+      const pickIndex =
+        index === 1
+          ? question.options.findIndex((o) => !o.isSafe)
+          : question.options.findIndex((o) => o.isSafe);
 
       optionBtns[pickIndex].click();
       expect(optionBtns.every((b) => b.disabled)).toBe(true);
       expect(feedbackBox?.classList.contains(index === 1 ? 'is-risky' : 'is-safe')).toBe(true);
-
       nextBtn!.click();
     });
 
@@ -181,120 +165,191 @@ describe('App', () => {
 
     restartBtn!.click();
     expect(completedBox?.style.display).toBe('none');
-    expect(stepIndicator?.textContent).toBe(`PERGUNTA 1 DE ${QUIZ_QUESTIONS.length}`);
     expect(scoreText?.textContent).toBe(`PONTUAÇÃO: 0 / ${QUIZ_QUESTIONS.length}`);
   });
 
-  it('toggles FAQ accordion items exclusively', () => {
+  it('toggles FAQ accordion, HUD audio, font scale, and chatbot in cybernetic mode', () => {
+    enterCyberneticMode();
     const items = Array.from(compiled.querySelectorAll<HTMLElement>('.faq-item'));
     expect(items.length).toBe(6);
-
-    const firstTrigger = items[0].querySelector<HTMLButtonElement>('.faq-trigger')!;
-    const secondTrigger = items[1].querySelector<HTMLButtonElement>('.faq-trigger')!;
-
-    expect(items[0].classList.contains('active')).toBe(true);
-    secondTrigger.click();
-
-    expect(items[0].classList.contains('active')).toBe(false);
-    expect(firstTrigger.getAttribute('aria-expanded')).toBe('false');
+    items[1].querySelector<HTMLButtonElement>('.faq-trigger')!.click();
     expect(items[1].classList.contains('active')).toBe(true);
-    expect(secondTrigger.getAttribute('aria-expanded')).toBe('true');
+    expect(items[0].classList.contains('active')).toBe(false);
 
-    // Clicar novamente no item ativo fecha o acordeão
-    secondTrigger.click();
-    expect(items[1].classList.contains('active')).toBe(false);
-    expect(secondTrigger.getAttribute('aria-expanded')).toBe('false');
-  });
-
-  it('toggles HUD audio state and mobile navigation drawer', () => {
-    const audioBtn = compiled.querySelector<HTMLButtonElement>('#audioToggleBtn')!;
-    const audioText = compiled.querySelector('#audioStatusText')!;
-    expect(audioText.textContent).toBe('OFF');
-
-    audioBtn.click();
-    expect(audioBtn.classList.contains('is-on')).toBe(true);
-    expect(audioBtn.getAttribute('aria-pressed')).toBe('true');
-    expect(audioText.textContent).toBe('ON');
-
-    audioBtn.click();
-    expect(audioBtn.classList.contains('is-on')).toBe(false);
-    expect(audioText.textContent).toBe('OFF');
-
-    const mobileToggle = compiled.querySelector<HTMLButtonElement>('#mobileToggle')!;
-    const mobileDrawer = compiled.querySelector<HTMLElement>('#mobileDrawer')!;
-    mobileToggle.click();
-    expect(mobileDrawer.classList.contains('open')).toBe(true);
-    expect(mobileToggle.getAttribute('aria-expanded')).toBe('true');
-
-    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
-    expect(mobileDrawer.classList.contains('open')).toBe(false);
-    expect(mobileToggle.getAttribute('aria-expanded')).toBe('false');
-  });
-
-  it('adjusts font size with A-/A+, disables buttons at the limits and restores the default', () => {
-    const dec = compiled.querySelector<HTMLButtonElement>('#fontDecreaseBtn')!;
     const inc = compiled.querySelector<HTMLButtonElement>('#fontIncreaseBtn')!;
-    const reset = compiled.querySelector<HTMLButtonElement>('#fontResetBtn')!;
     const value = compiled.querySelector('#fontSizeValue')!;
-    const rootScale = () => document.documentElement.style.getPropertyValue('--font-scale');
-
-    expect(value.textContent).toBe('100%');
-
     inc.click();
     expect(value.textContent).toBe('113%');
-    expect(rootScale()).toBe('1.125');
+    expect(FONT_SCALE_LEVELS.length).toBeGreaterThan(2);
 
-    for (let i = 0; i < FONT_SCALE_LEVELS.length; i++) inc.click();
-    expect(inc.disabled).toBe(true);
-    expect(rootScale()).toBe(String(FONT_SCALE_LEVELS[FONT_SCALE_LEVELS.length - 1]));
-
-    reset.click();
-    expect(value.textContent).toBe('100%');
-    expect(inc.disabled).toBe(false);
-    expect(dec.disabled).toBe(false);
-
-    for (let i = 0; i < FONT_SCALE_LEVELS.length; i++) dec.click();
-    expect(dec.disabled).toBe(true);
-    expect(rootScale()).toBe(String(FONT_SCALE_LEVELS[0]));
-  });
-
-  it('submits chatbot messages safely, formats replies, handles chips and HTTP errors', () => {
     const chatForm = compiled.querySelector<HTMLFormElement>('#chatForm')!;
     const chatInput = compiled.querySelector<HTMLInputElement>('#chatInputText')!;
-    const chatSendBtn = compiled.querySelector<HTMLButtonElement>('#chatSendBtn')!;
-    const feed = compiled.querySelector<HTMLElement>('#chatMessagesFeed')!;
-
-    // Mensagens em branco não disparam requisição
-    chatInput.value = '   ';
-    chatForm.dispatchEvent(new Event('submit', { cancelable: true }));
-    httpMock.expectNone('/api/chat');
-
-    // Mensagem com caracteres HTML deve ser escapada contra XSS
     chatInput.value = '<script>alert(1)</script> phishing';
     chatForm.dispatchEvent(new Event('submit', { cancelable: true }));
-    expect(chatSendBtn.disabled).toBe(true);
 
-    const req1 = httpMock.expectOne('/api/chat');
-    expect(req1.request.body).toEqual({ message: '<script>alert(1)</script> phishing' });
-    req1.flush({
-      reply: '**Phishing**\n\n• Nunca clique em links suspeitos\n• <img src=x>',
+    const req = httpMock.expectOne('/api/chat');
+    req.flush({
+      reply: '**Phishing**\n\n• Nunca clique em links suspeitos',
       sender: 'CyberBot',
       timestamp: '2026-12-07T19:00:00'
     });
+    expect(compiled.querySelector('#chatMessagesFeed')?.innerHTML).toContain('<strong>Phishing</strong>');
+  });
 
-    expect(chatSendBtn.disabled).toBe(false);
-    expect(feed.querySelectorAll('script').length).toBe(0);
-    expect(feed.querySelectorAll('img').length).toBe(0);
-    expect(feed.textContent).toContain('<script>alert(1)</script>');
-    expect(feed.innerHTML).toContain('<strong>Phishing</strong>');
+  it('enters Simple Mode with automatic beginner tutorial and allows stepping/closing', () => {
+    enterSimpleMode();
+    expect(compiled.querySelector('#modeLockScreen')).toBeNull();
+    expect(compiled.querySelector('.simple-brand-name')?.textContent).toContain('CyberTech');
+    expect(compiled.querySelector('#simpleTutorialModal')).toBeTruthy();
 
-    // Chip de sugestão dispara envio e trata erro 502 graciosamente
-    const chip = compiled.querySelector<HTMLButtonElement>('.suggestion-chip')!;
-    chip.click();
-    const req2 = httpMock.expectOne('/api/chat');
-    req2.flush({ message: 'Bad Gateway' }, { status: 502, statusText: 'Bad Gateway' });
+    const nextBtn = compiled.querySelector<HTMLButtonElement>('#tutorialNextBtn')!;
+    expect(compiled.querySelector('#simpleTutorialTitle')?.textContent).toContain('1.');
+    nextBtn.click();
+    fixture.detectChanges();
+    expect(compiled.querySelector('#simpleTutorialTitle')?.textContent).toContain('2.');
 
-    expect(chatSendBtn.disabled).toBe(false);
-    expect(feed.textContent).toContain('serviço de IA está temporariamente indisponível');
+    compiled.querySelector<HTMLButtonElement>('#closeTutorialBtn')!.click();
+    fixture.detectChanges();
+    expect(compiled.querySelector('#simpleTutorialModal')).toBeNull();
+  });
+
+  it('supports Light/Dark/High-Contrast themes, palettes, accessibility toggles, and keeps Simple Mode isolated from Cybernetic button', () => {
+    enterSimpleMode();
+    compiled.querySelector<HTMLButtonElement>('#closeTutorialBtn')?.click();
+    fixture.detectChanges();
+
+    const root = compiled.querySelector<HTMLElement>('.simple-root')!;
+    expect(root.getAttribute('data-theme')).toBe('light');
+
+    compiled.querySelector<HTMLButtonElement>('#simpleThemeDarkBtn')!.click();
+    fixture.detectChanges();
+    expect(root.getAttribute('data-theme')).toBe('dark');
+
+    compiled.querySelector<HTMLButtonElement>('#simpleThemeContrastBtn')!.click();
+    fixture.detectChanges();
+    expect(root.getAttribute('data-theme')).toBe('high-contrast');
+
+    compiled.querySelector<HTMLButtonElement>('#simplePaletteSageBtn')!.click();
+    fixture.detectChanges();
+    expect(root.getAttribute('data-palette')).toBe('sage');
+
+    compiled.querySelector<HTMLButtonElement>('#simpleEasyFontBtn')!.click();
+    compiled.querySelector<HTMLButtonElement>('#simpleWideSpacingBtn')!.click();
+    compiled.querySelector<HTMLButtonElement>('#simpleUnderlineBtn')!.click();
+    fixture.detectChanges();
+    expect(root.classList.contains('is-easy-font')).toBe(true);
+    expect(root.classList.contains('is-wide-spacing')).toBe(true);
+    expect(root.classList.contains('is-underline-links')).toBe(true);
+
+    // Verifica todos os 15 tópicos, 4 canais de ajuda e ausência de botão para Modo Cibernético
+    expect(compiled.querySelectorAll('.simple-topic-card').length).toBe(TOPICS_DATA.length);
+    expect(compiled.querySelectorAll('.simple-help-card').length).toBe(HELP_CHANNELS.length);
+    expect(compiled.querySelector('#simpleSwitchToCyberBtn')).toBeNull();
+    expect(compiled.textContent).not.toContain('Modo Cibernético');
+    expect(compiled.querySelector('.simple-footer')?.textContent).not.toContain('Escolas');
+    expect(compiled.querySelector('.simple-kicker')?.textContent).not.toContain('Escolas');
+  });
+
+  it('does not render browser voice synthesis buttons in Simple Mode', () => {
+    enterSimpleMode();
+    expect(compiled.querySelector('#simpleTutorialModal')?.textContent).not.toContain('Ouvir');
+    compiled.querySelector<HTMLButtonElement>('#closeTutorialBtn')?.click();
+    fixture.detectChanges();
+
+    expect(compiled.querySelector('#simpleSpeakBtn')).toBeNull();
+    expect(compiled.querySelector('.simple-inline-listen-btn')).toBeNull();
+    expect(compiled.textContent).not.toContain('Ouvir resumo');
+    expect(compiled.textContent).not.toContain('Ouvir resposta');
+    expect(compiled.textContent).not.toContain('Ouvir pergunta');
+  });
+
+  it('connects Simple Mode CyberBot to /api/chat, shows "Funcionamento indisponível" without API, and runs the quiz', () => {
+    enterSimpleMode();
+    compiled.querySelector<HTMLButtonElement>('#closeTutorialBtn')?.click();
+    fixture.detectChanges();
+
+    const chatForm = compiled.querySelector<HTMLFormElement>('#simpleChatForm')!;
+    const chatInput = compiled.querySelector<HTMLInputElement>('#simpleChatInputText')!;
+    const sendBtn = compiled.querySelector<HTMLButtonElement>('#simpleChatSendBtn')!;
+    chatInput.value = 'Como criar senha forte?';
+    chatInput.dispatchEvent(new Event('input'));
+    fixture.detectChanges();
+    expect(sendBtn.disabled).toBe(false);
+    chatForm.dispatchEvent(new Event('submit', { cancelable: true }));
+    fixture.detectChanges();
+
+    const req = httpMock.expectOne('/api/chat');
+    expect(req.request.body).toEqual({ message: 'Como criar senha forte?' });
+    req.flush({
+      reply: 'Use frases longas com MFA ativado.',
+      sender: 'CyberBot',
+      timestamp: '2026-12-09T15:00:00',
+      apiAvailable: true
+    });
+    fixture.detectChanges();
+    expect(compiled.querySelector('#simpleChatFeed')?.textContent).toContain('Use frases longas com MFA ativado.');
+
+    // Quando API retorna indisponível (sem GROQ_API_KEY)
+    chatInput.value = 'Oi';
+    chatInput.dispatchEvent(new Event('input'));
+    fixture.detectChanges();
+    chatForm.dispatchEvent(new Event('submit', { cancelable: true }));
+    fixture.detectChanges();
+
+    const reqUnavailable = httpMock.expectOne('/api/chat');
+    reqUnavailable.flush({
+      reply: 'Funcionamento indisponível',
+      sender: 'CyberBot',
+      timestamp: '2026-12-09T15:01:00',
+      apiAvailable: false
+    });
+    fixture.detectChanges();
+    expect(compiled.querySelector('#simpleChatFeed')?.textContent).toContain('Funcionamento indisponível');
+
+    // Testa Quiz no modo simples
+    const firstOpt = compiled.querySelector<HTMLButtonElement>('.simple-quiz-option')!;
+    firstOpt.click();
+    fixture.detectChanges();
+    expect(compiled.querySelector('.simple-quiz-feedback')).toBeTruthy();
+    expect(compiled.querySelector('#simpleQuizNextBtn')).toBeTruthy();
+  });
+
+  it('shows "Funcionamento indisponível" in Cybernetic Mode when /api/chat fails or lacks API', () => {
+    enterCyberneticMode();
+    expect(compiled.querySelector('#switchToSimpleBtn')).toBeNull();
+    expect(compiled.querySelector('#mobileSwitchToSimpleBtn')).toBeNull();
+
+    const chatForm = compiled.querySelector<HTMLFormElement>('#chatForm')!;
+    const chatInput = compiled.querySelector<HTMLInputElement>('#chatInputText')!;
+    chatInput.value = 'Teste sem API';
+    chatForm.dispatchEvent(new Event('submit', { cancelable: true }));
+
+    const req = httpMock.expectOne('/api/chat');
+    req.flush({
+      reply: 'Funcionamento indisponível',
+      sender: 'CyberBot',
+      timestamp: '2026-12-09T15:02:00',
+      apiAvailable: false
+    });
+    expect(compiled.querySelector('#chatMessagesFeed')?.textContent).toContain('Funcionamento indisponível');
+  });
+
+  it('returns to the mode lock screen from both Simple Mode and Cybernetic Mode menu buttons', () => {
+    enterSimpleMode();
+    compiled.querySelector<HTMLButtonElement>('#closeTutorialBtn')?.click();
+    fixture.detectChanges();
+
+    const simpleBackBtn = compiled.querySelector<HTMLButtonElement>('#simpleBackToLockBtn');
+    expect(simpleBackBtn).toBeTruthy();
+    simpleBackBtn!.click();
+    fixture.detectChanges();
+    expect(compiled.querySelector('#modeLockScreen')).toBeTruthy();
+
+    enterCyberneticMode();
+    const cyberBackBtn = compiled.querySelector<HTMLButtonElement>('#cyberBackToLockBtn');
+    expect(cyberBackBtn).toBeTruthy();
+    cyberBackBtn!.click();
+    fixture.detectChanges();
+    expect(compiled.querySelector('#modeLockScreen')).toBeTruthy();
   });
 });

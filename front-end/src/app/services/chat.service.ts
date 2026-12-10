@@ -6,6 +6,7 @@ export interface ChatResponsePayload {
   reply: string;
   sender: string;
   timestamp: string;
+  apiAvailable?: boolean;
 }
 
 @Injectable({

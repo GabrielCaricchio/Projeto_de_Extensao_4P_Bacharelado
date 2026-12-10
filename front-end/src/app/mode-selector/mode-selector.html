@@ -1,0 +1,71 @@
+<div class="mode-gate-backdrop"
+     id="modeLockScreen"
+     role="dialog"
+     aria-modal="true"
+     aria-labelledby="modeSelectorTitle"
+     aria-describedby="modeSelectorSubtitle">
+  <div class="mode-gate-shell">
+    <header class="mode-gate-header">
+      <div class="mode-gate-brand">
+        <svg class="mode-gate-logo" viewBox="0 0 36 36" fill="none" aria-hidden="true">
+          <path d="M18 3L5 8.5V17.5C5 25.5 10.5 31 18 33.5C25.5 31 31 25.5 31 17.5V8.5L18 3Z"
+                stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/>
+          <path d="M13.5 18L16.8 21.3L23 14.8"
+                stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+        <span class="mode-gate-brand-name">CyberTech</span>
+      </div>
+
+      <h1 class="mode-gate-title" id="modeSelectorTitle">
+        Escolha como prefere navegar pelo CyberTech
+      </h1>
+      <p class="mode-gate-subtitle" id="modeSelectorSubtitle">
+        Os dois sites oferecem todos os guias educativos, o assistente CyberBot, o quiz prático e os canais oficiais de ajuda. Escolha abaixo qual versão deseja acessar.
+      </p>
+    </header>
+
+    <div class="mode-cards-grid" role="group" aria-label="Opções de modo do site">
+      <button type="button"
+              #simpleModeBtn
+              id="chooseSimpleModeBtn"
+              class="mode-choice-card mode-choice-simple"
+              (click)="chooseSimple()"
+              (keydown)="onCardKeydown($event, 'simple')">
+        <div class="mode-card-kicker">Acessível e Minimalista · Recomendado para iniciantes</div>
+        <h2 class="mode-card-title">Modo Simples</h2>
+        <p class="mode-card-desc">
+          Visual limpo, sem animações cansativas e fácil de ler. Inclui tutorial guiado ao entrar, modo claro ou escuro, escolha de cores, fonte legível e navegação completa por teclado.
+        </p>
+        <ul class="mode-card-features">
+          <li>Tutorial passo a passo logo ao abrir</li>
+          <li>Modo claro, modo escuro e alto contraste</li>
+          <li>Navegação total por teclado e fonte ampliável</li>
+        </ul>
+        <span class="mode-card-cta">Entrar no Modo Simples →</span>
+      </button>
+
+      <button type="button"
+              #cyberModeBtn
+              id="chooseCyberModeBtn"
+              class="mode-choice-card mode-choice-cyber"
+              (click)="chooseCybernetic()"
+              (keydown)="onCardKeydown($event, 'cybernetic')">
+        <div class="mode-card-kicker">Experiência Original · Visual Interativo Completo</div>
+        <h2 class="mode-card-title">Modo Cibernético</h2>
+        <p class="mode-card-desc">
+          A interface futurista original do CyberTech com tema escuro, mapa interativo em tempo real, efeitos visuais cinematográficos e áudio tático opcional.
+        </p>
+        <ul class="mode-card-features">
+          <li>Painel visual interativo e animações</li>
+          <li>Mesmo conteúdo educativo e CyberBot IA</li>
+          <li>Controle de fonte e efeitos sonoros</li>
+        </ul>
+        <span class="mode-card-cta">Entrar no Modo Cibernético →</span>
+      </button>
+    </div>
+
+    <p class="mode-gate-keyboard-hint">
+      Dica de teclado: use <strong>Tab</strong> ou as <strong>setas</strong> para escolher e pressione <strong>Enter</strong> para confirmar.
+    </p>
+  </div>
+</div>
