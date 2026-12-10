@@ -16,7 +16,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @Import(CorsConfig.class)
 @TestPropertySource(properties = {
         "frontend.url=http://localhost:4200",
-        "cors.allowed-origins=http://localhost:4200,http://127.0.0.1:4200"
+        "cors.allowed-origins=http://localhost:4200, , http://127.0.0.1:4200,"
 })
 class CorsConfigTests {
 

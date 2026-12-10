@@ -191,17 +191,32 @@ case "${MVNW_PASSWORD:+has-password}" in
 has-password) [ -n "${MVNW_USERNAME-}" ] || MVNW_USERNAME='' MVNW_PASSWORD='' ;;
 esac
 
-if [ -z "${MVNW_USERNAME-}" ] && command -v wget >/dev/null; then
-  verbose "Found wget ... using wget"
-  wget ${__MVNW_QUIET_WGET:+"$__MVNW_QUIET_WGET"} "$distributionUrl" -O "$TMP_DOWNLOAD_DIR/$distributionUrlName" || die "wget: Failed to fetch $distributionUrl"
-elif [ -z "${MVNW_USERNAME-}" ] && command -v curl >/dev/null; then
-  verbose "Found curl ... using curl"
-  curl ${__MVNW_QUIET_CURL:+"$__MVNW_QUIET_CURL"} -f -L -o "$TMP_DOWNLOAD_DIR/$distributionUrlName" "$distributionUrl" || die "curl: Failed to fetch $distributionUrl"
-elif set_java_home; then
-  verbose "Falling back to use Java to download"
-  javaSource="$TMP_DOWNLOAD_DIR/Downloader.java"
-  targetZip="$TMP_DOWNLOAD_DIR/$distributionUrlName"
-  cat >"$javaSource" <<-END
+download_archive() {
+  _dl_url="$1"
+  _dl_target="$2"
+
+  if [ -z "${MVNW_USERNAME-}" ] && command -v wget >/dev/null; then
+    verbose "Found wget ... using wget"
+    if wget ${__MVNW_QUIET_WGET:+"$__MVNW_QUIET_WGET"} "$_dl_url" -O "$_dl_target"; then
+      return 0
+    fi
+    echo "wget: Failed to fetch $_dl_url, trying fallback downloader..." >&2
+    rm -f -- "$_dl_target"
+  fi
+
+  if [ -z "${MVNW_USERNAME-}" ] && command -v curl >/dev/null; then
+    verbose "Found curl ... using curl"
+    if curl ${__MVNW_QUIET_CURL:+"$__MVNW_QUIET_CURL"} -f -L --retry 3 --retry-delay 2 -o "$_dl_target" "$_dl_url"; then
+      return 0
+    fi
+    echo "curl: Failed to fetch $_dl_url, trying Java downloader..." >&2
+    rm -f -- "$_dl_target"
+  fi
+
+  if set_java_home; then
+    verbose "Falling back to use Java to download"
+    javaSource="$TMP_DOWNLOAD_DIR/Downloader.java"
+    cat >"$javaSource" <<-END
 	public class Downloader extends java.net.Authenticator
 	{
 	  protected java.net.PasswordAuthentication getPasswordAuthentication()
@@ -211,15 +226,38 @@ elif set_java_home; then
 	  public static void main( String[] args ) throws Exception
 	  {
 	    setDefault( new Downloader() );
-	    java.nio.file.Files.copy( java.net.URI.create( args[0] ).toURL().openStream(), java.nio.file.Paths.get( args[1] ).toAbsolutePath().normalize() );
+	    java.nio.file.Files.copy( java.net.URI.create( args[0] ).toURL().openStream(), java.nio.file.Paths.get( args[1] ).toAbsolutePath().normalize(), java.nio.file.StandardCopyOption.REPLACE_EXISTING );
 	  }
 	}
 	END
-  # For Cygwin/MinGW, switch paths to Windows format before running javac and java
-  verbose " - Compiling Downloader.java ..."
-  "$(native_path "$JAVACCMD")" "$(native_path "$javaSource")" || die "Failed to compile Downloader.java"
-  verbose " - Running Downloader.java ..."
-  "$(native_path "$JAVACMD")" -cp "$(native_path "$TMP_DOWNLOAD_DIR")" Downloader "$distributionUrl" "$(native_path "$targetZip")"
+    # For Cygwin/MinGW, switch paths to Windows format before running javac and java
+    verbose " - Compiling Downloader.java ..."
+    "$(native_path "$JAVACCMD")" "$(native_path "$javaSource")" || die "Failed to compile Downloader.java"
+    verbose " - Running Downloader.java ..."
+    if "$(native_path "$JAVACMD")" -cp "$(native_path "$TMP_DOWNLOAD_DIR")" Downloader "$_dl_url" "$(native_path "$_dl_target")"; then
+      return 0
+    fi
+    rm -f -- "$_dl_target"
+  fi
+
+  return 1
+}
+
+if ! download_archive "$distributionUrl" "$TMP_DOWNLOAD_DIR/$distributionUrlName"; then
+  _fallbackUrl=""
+  case "$distributionUrl" in
+  https://repo.maven.apache.org/maven2/org/apache/maven/apache-maven/*/*)
+    _mavenVersion="${distributionUrl#https://repo.maven.apache.org/maven2/org/apache/maven/apache-maven/}"
+    _mavenVersion="${_mavenVersion%%/*}"
+    _fallbackUrl="https://archive.apache.org/dist/maven/maven-3/${_mavenVersion}/binaries/${distributionUrlName}"
+    ;;
+  esac
+  if [ -n "$_fallbackUrl" ]; then
+    verbose "Falling back to Apache archive mirror: $_fallbackUrl"
+    download_archive "$_fallbackUrl" "$TMP_DOWNLOAD_DIR/$distributionUrlName" || die "Failed to fetch $distributionUrl (and fallback $_fallbackUrl)"
+  else
+    die "Failed to fetch $distributionUrl"
+  fi
 fi
 
 # If specified, validate the SHA-256 sum of the Maven distribution zip file

@@ -13,7 +13,7 @@ import java.util.List;
 @Configuration
 public class CorsConfig {
 
-    @Value("${cors.allowed-origins:http://localhost:4200,http://127.0.0.1:4200,http://localhost:80,http://localhost}")
+    @Value("${cors.allowed-origins:http://localhost:4200,http://127.0.0.1:4200,http://localhost:80,http://localhost,http://127.0.0.1:80,http://127.0.0.1}")
     private String allowedOrigins;
 
     @Bean
@@ -24,6 +24,7 @@ public class CorsConfig {
         // Permite as origens do Angular (porta padrão 4200 no ng serve e porta 80 em produção/Nginx)
         List<String> origins = Arrays.stream(allowedOrigins.split(","))
                 .map(String::trim)
+                .filter(origin -> !origin.isEmpty())
                 .toList();
         config.setAllowedOriginPatterns(origins);
 

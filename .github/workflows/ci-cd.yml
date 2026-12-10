@@ -63,10 +63,20 @@ jobs:
           java-version: "21"
           cache: maven
 
+      - name: Cache Maven Wrapper distribution
+        uses: actions/cache@v4
+        with:
+          path: ~/.m2/wrapper
+          key: ${{ runner.os }}-maven-wrapper-${{ hashFiles('back-end/.mvn/wrapper/maven-wrapper.properties') }}
+          restore-keys: |
+            ${{ runner.os }}-maven-wrapper-
+
       - name: Ensure Maven Wrapper is executable
         run: chmod +x mvnw
 
       - name: Run unit tests
+        env:
+          MVNW_VERBOSE: "true"
         run: ./mvnw -B test
 
       - name: Verify JAR packaging

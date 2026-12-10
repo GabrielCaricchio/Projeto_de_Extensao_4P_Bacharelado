@@ -13,4 +13,4 @@ chatbot:
 
 cors:
   # Origens aceitas (Angular local em 4200, Nginx em 80, e IPs de loopback)
-  allowed-origins: ${CORS_ALLOWED_ORIGINS:http://localhost:4200,http://127.0.0.1:4200,http://localhost:80,http://localhost}
+  allowed-origins: ${CORS_ALLOWED_ORIGINS:http://localhost:4200,http://127.0.0.1:4200,http://localhost:80,http://localhost,http://127.0.0.1:80,http://127.0.0.1}

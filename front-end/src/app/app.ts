@@ -547,14 +547,16 @@ export class App {
       }
       tickBars();
 
-      theme.onThemeChange(() => {
+      unsubscribers.push(theme.onThemeChange(() => {
         addFeed();
         tickBars();
-      });
+      }));
 
       let heroVisible = true;
       if (typeof IntersectionObserver !== 'undefined') {
-        new IntersectionObserver((en) => { heroVisible = en[0].isIntersecting; }).observe(hero);
+        const heroIo = new IntersectionObserver((en) => { heroVisible = en[0].isIntersecting; });
+        heroIo.observe(hero);
+        unsubscribers.push(() => heroIo.disconnect());
       }
       addInterval(() => { if (heroVisible && !document.hidden && !env.reduced) addFeed(); }, 2400);
       addInterval(() => { if (heroVisible && !document.hidden && !env.reduced) tickBars(); }, 950);
@@ -816,7 +818,16 @@ export class App {
           topic.reconheca.exemplos.forEach((ex) => {
             const d = document.createElement('div');
             d.style.marginBottom = '12px';
-            d.innerHTML = `<strong style="color: var(--text-heading, var(--text-main)); display: block; margin-bottom: 2px;">• ${ex.title}:</strong> <span style="font-size: 0.88rem; color: var(--text-muted);">${ex.desc}</span>`;
+
+            const strong = document.createElement('strong');
+            strong.style.cssText = 'color: var(--text-heading, var(--text-main)); display: block; margin-bottom: 2px;';
+            strong.textContent = `• ${ex.title}:`;
+
+            const span = document.createElement('span');
+            span.style.cssText = 'font-size: 0.88rem; color: var(--text-muted);';
+            span.textContent = ex.desc;
+
+            d.append(strong, document.createTextNode(' '), span);
             exBox.appendChild(d);
           });
           if (topic.reconheca.sinaisAlerta.length) {
@@ -1032,7 +1043,7 @@ export class App {
 
             const errorHtml = `
               <p style="margin: 0 0 6px; color: var(--accent-red, #FF153D);"><strong>⚠️ O serviço de IA está temporariamente indisponível.</strong></p>
-              <p style="margin: 0; font-size: 0.84rem; opacity: 0.9;">Confira a disponibilidade da API do CyberBot e a configuração da Groq. Em execução local, verifique também se o backend Spring Boot (porta 8080) e o Chatbot FastAPI (porta 8000) estão ativos. Enquanto isso, consulte as orientações nos 11 temas didáticos da página.</p>
+              <p style="margin: 0; font-size: 0.84rem; opacity: 0.9;">Confira a disponibilidade da API do CyberBot e a configuração da Groq. Em execução local, verifique também se o backend Spring Boot (porta 8080) e o Chatbot FastAPI (porta 8000) estão ativos. Enquanto isso, consulte as orientações nos 15 temas didáticos da página.</p>
             `;
             appendMessage('bot', errorHtml);
             audio.playAlertTone();
@@ -1102,7 +1113,15 @@ export class App {
           const btn = document.createElement('button');
           btn.className = 'quiz-opt-btn';
           btn.type = 'button';
-          btn.innerHTML = `<span class="quiz-opt-letter">${opt.letter}</span> <span>${opt.text}</span>`;
+
+          const letterSpan = document.createElement('span');
+          letterSpan.className = 'quiz-opt-letter';
+          letterSpan.textContent = opt.letter;
+
+          const textSpan = document.createElement('span');
+          textSpan.textContent = opt.text;
+
+          btn.append(letterSpan, document.createTextNode(' '), textSpan);
 
           listen(btn, 'click', () => {
             if (answered) return;
@@ -1164,7 +1183,7 @@ export class App {
               } else if (score >= 3) {
                 finalFeedbackText.textContent = 'Muito bom! Você já possui boa consciência sobre riscos e sabe tomar atitudes seguras na maioria dos casos. Revise os guias didáticos para ficar ainda mais protegido!';
               } else {
-                finalFeedbackText.textContent = 'Bom esforço! Lembre-se de que no mundo digital a atenção e a cautela são suas melhores amigas. Explore os 11 temas no guia acima e tente novamente!';
+                finalFeedbackText.textContent = 'Bom esforço! Lembre-se de que no mundo digital a atenção e a cautela são suas melhores amigas. Explore os 15 temas no guia acima e tente novamente!';
               }
             }
           }
