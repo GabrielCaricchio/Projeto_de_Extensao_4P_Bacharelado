@@ -1,0 +1,109 @@
+__vite_ssr_exportName__("FONT_SCALE_LEVELS", () => { try { return FONT_SCALE_LEVELS } catch {} });
+__vite_ssr_exportName__("FONT_SCALE_STORAGE_KEY", () => { try { return FONT_SCALE_STORAGE_KEY } catch {} });
+__vite_ssr_exportName__("FontSizeService", () => { try { return FontSizeService } catch {} });
+const __vite_ssr_import_0__ = await __vite_ssr_import__("/@fs/app/applet/node_modules/.bun/@angular+core@22.3.2+8da034fb3bd36c4a/node_modules/@angular/core/fesm2022/core.mjs", {"importedNames":["Injectable","computed","signal"]});
+const __vite_ssr_import_1__ = await __vite_ssr_import__("/@fs/app/applet/node_modules/.bun/@angular+core@22.3.2+8da034fb3bd36c4a/node_modules/@angular/core/fesm2022/core.mjs");
+// src/app/services/font-size.service.ts
+
+
+var FONT_SCALE_LEVELS = [0.875, 1, 1.125, 1.25, 1.375, 1.5];
+var FONT_SCALE_DEFAULT_INDEX = 1;
+var FONT_SCALE_STORAGE_KEY = "cybertech-font-scale";
+var FontSizeService = class _FontSizeService {
+  /** Índice atual em FONT_SCALE_LEVELS. */
+  level = (0,__vite_ssr_import_0__.signal)(
+    FONT_SCALE_DEFAULT_INDEX,
+    ...ngDevMode ? [{ debugName: "level" }] : (
+      /* istanbul ignore next */
+      []
+    )
+  );
+  scale = (0,__vite_ssr_import_0__.computed)(
+    () => FONT_SCALE_LEVELS[this.level()],
+    ...ngDevMode ? [{ debugName: "scale" }] : (
+      /* istanbul ignore next */
+      []
+    )
+  );
+  percent = (0,__vite_ssr_import_0__.computed)(
+    () => Math.round(this.scale() * 100),
+    ...ngDevMode ? [{ debugName: "percent" }] : (
+      /* istanbul ignore next */
+      []
+    )
+  );
+  canIncrease = (0,__vite_ssr_import_0__.computed)(
+    () => this.level() < FONT_SCALE_LEVELS.length - 1,
+    ...ngDevMode ? [{ debugName: "canIncrease" }] : (
+      /* istanbul ignore next */
+      []
+    )
+  );
+  canDecrease = (0,__vite_ssr_import_0__.computed)(
+    () => this.level() > 0,
+    ...ngDevMode ? [{ debugName: "canDecrease" }] : (
+      /* istanbul ignore next */
+      []
+    )
+  );
+  constructor() {
+    this.level.set(this.readStored());
+    this.apply();
+  }
+  increase() {
+    this.setLevel(this.level() + 1);
+  }
+  decrease() {
+    this.setLevel(this.level() - 1);
+  }
+  reset() {
+    this.setLevel(FONT_SCALE_DEFAULT_INDEX);
+  }
+  setLevel(index) {
+    const next = Math.min(FONT_SCALE_LEVELS.length - 1, Math.max(0, Math.round(index)));
+    if (next === this.level())
+      return;
+    this.level.set(next);
+    this.apply();
+    this.store();
+  }
+  apply() {
+    if (typeof document === "undefined")
+      return;
+    document.documentElement.style.setProperty("--font-scale", String(this.scale()));
+  }
+  readStored() {
+    try {
+      const raw = typeof localStorage !== "undefined" ? localStorage.getItem(FONT_SCALE_STORAGE_KEY) : null;
+      if (raw === null)
+        return FONT_SCALE_DEFAULT_INDEX;
+      const idx = Number(raw);
+      return Number.isInteger(idx) && idx >= 0 && idx < FONT_SCALE_LEVELS.length ? idx : FONT_SCALE_DEFAULT_INDEX;
+    } catch {
+      return FONT_SCALE_DEFAULT_INDEX;
+    }
+  }
+  store() {
+    try {
+      localStorage.setItem(FONT_SCALE_STORAGE_KEY, String(this.level()));
+    } catch {
+    }
+  }
+  static \u0275fac = function FontSizeService_Factory(__ngFactoryType__) {
+    return new (__ngFactoryType__ || _FontSizeService)();
+  };
+  static \u0275prov = /* @__PURE__ */ __vite_ssr_import_1__.\u0275\u0275defineInjectable({ token: _FontSizeService, factory: _FontSizeService.\u0275fac, providedIn: "root" });
+};
+(() => {
+  (typeof ngDevMode === "undefined" || ngDevMode) && __vite_ssr_import_1__.\u0275setClassMetadata(FontSizeService, [{
+    type: __vite_ssr_import_0__.Injectable,
+    args: [{ providedIn: "root" }]
+  }], () => [], null);
+})();
+
+
+//# debugId=1865afba-1797-5810-8270-ecb9f94255ea
+//# sourceMappingURL=chunk-5L6ZTYD2.js.map
+
+//# vitestCache=W3siZmlsZSI6IjEiLCJpZCI6IjEiLCJpbXBvcnRzIjoiMiIsIm1hcHBpbmdzIjpmYWxzZSwiZGVwcyI6IjMiLCJkeW5hbWljRGVwcyI6IjQiLCJzdGF0aWNNb2NrcyI6bnVsbCwiaGFzQ292ZXJhZ2VEYXRhIjpmYWxzZX0sIi9hcHAvYXBwbGV0L2Zyb250LWVuZC9jaHVuay01TDZaVFlEMi5qcyIseyJ1cmxzIjoiNSIsImlkcyI6IjYifSxbIjciXSxbXSxbIjciXSx7fSwiL0Bmcy9hcHAvYXBwbGV0L25vZGVfbW9kdWxlcy8uYnVuL0Bhbmd1bGFyK2NvcmVAMjIuMy4yKzhkYTAzNGZiM2JkMzZjNGEvbm9kZV9tb2R1bGVzL0Bhbmd1bGFyL2NvcmUvZmVzbTIwMjIvY29yZS5tanMiXQ==
+//# vitestSourceMap={"version":3,"mappings":"AAAA,CAAA;;;AAAA;;;;;AAGO,IAAM,oBAAuC,CAAC,OAAO,GAAG,OAAO,MAAM,OAAO,GAAG;AAC/E,IAAM,2BAA2B;AACjC,IAAM,yBAAyB;AAGhC,IAAO,kBAAP,MAAO,iBAAe;;EAEjB,QAAQ;AAAA,IAAe;;;;;;EACvB,QAAQ;AAAA,IAAS,MAAM,kBAAkB,KAAK,MAAK,CAAE;;;;;;EACrD,UAAU;AAAA,IAAS,MAAM,KAAK,MAAM,KAAK,MAAK,IAAK,GAAG;;;;;;EACtD,cAAc;AAAA,IAAS,MAAM,KAAK,MAAK,IAAK,kBAAkB,SAAS;;;;;;EACvE,cAAc;AAAA,IAAS,MAAM,KAAK,MAAK,IAAK;;;;;;EAErD;AACE,SAAK,MAAM,IAAI,KAAK,WAAU,CAAE;AAChC,SAAK,MAAK;EACZ;EAEA,WAAgB;AACd,SAAK,SAAS,KAAK,MAAK,IAAK,CAAC;EAChC;EAEA,WAAgB;AACd,SAAK,SAAS,KAAK,MAAK,IAAK,CAAC;EAChC;EAEA,QAAa;AACX,SAAK,SAAS,wBAAwB;EACxC;EAEA,SAAS,OAAoB;AAC3B,UAAM,OAAO,KAAK,IAAI,kBAAkB,SAAS,GAAG,KAAK,IAAI,GAAG,KAAK,MAAM,KAAK,CAAC,CAAC;AAClF,QAAI,SAAS,KAAK,MAAK;AAAI;AAC3B,SAAK,MAAM,IAAI,IAAI;AACnB,SAAK,MAAK;AACV,SAAK,MAAK;EACZ;EAEQ,QAAa;AACnB,QAAI,OAAO,aAAa;AAAa;AACrC,aAAS,gBAAgB,MAAM,YAAY,gBAAgB,OAAO,KAAK,MAAK,CAAE,CAAC;EACjF;EAEQ,aAAoB;AAC1B,QAAI;AACF,YAAM,MAAM,OAAO,iBAAiB,cAAc,aAAa,QAAQ,sBAAsB,IAAI;AACjG,UAAI,QAAQ;AAAM,eAAO;AACzB,YAAM,MAAM,OAAO,GAAG;AACtB,aAAO,OAAO,UAAU,GAAG,KAAK,OAAO,KAAK,MAAM,kBAAkB,SAAS,MAAM;IACrF,QAAQ;AACN,aAAO;IACT;EACF;EAEQ,QAAa;AACnB,QAAI;AACF,mBAAa,QAAQ,wBAAwB,OAAO,KAAK,MAAK,CAAE,CAAC;IACnE,QAAQ;IAER;EACF;;qCAvDW,kBAAe;EAAA;kGAAf,kBAAe,SAAf,iBAAe,uBADF,OAAM;;;kGACnB,iBAAe;UAD3B;WAAW,EAAE,YAAY,OAAM,CAAE","names":[],"ignoreList":[],"sources":["src/app/services/font-size.service.ts"],"sourcesContent":["import { Injectable, computed, signal } from '@angular/core';\n\n/** Níveis de escala aplicados sobre o tamanho de fonte base do navegador. */\nexport const FONT_SCALE_LEVELS: readonly number[] = [0.875, 1, 1.125, 1.25, 1.375, 1.5];\nexport const FONT_SCALE_DEFAULT_INDEX = 1;\nexport const FONT_SCALE_STORAGE_KEY = 'cybertech-font-scale';\n\n@Injectable({ providedIn: 'root' })\nexport class FontSizeService {\n  /** Índice atual em FONT_SCALE_LEVELS. */\n  readonly level = signal<number>(FONT_SCALE_DEFAULT_INDEX);\n  readonly scale = computed(() => FONT_SCALE_LEVELS[this.level()]);\n  readonly percent = computed(() => Math.round(this.scale() * 100));\n  readonly canIncrease = computed(() => this.level() < FONT_SCALE_LEVELS.length - 1);\n  readonly canDecrease = computed(() => this.level() > 0);\n\n  constructor() {\n    this.level.set(this.readStored());\n    this.apply();\n  }\n\n  increase(): void {\n    this.setLevel(this.level() + 1);\n  }\n\n  decrease(): void {\n    this.setLevel(this.level() - 1);\n  }\n\n  reset(): void {\n    this.setLevel(FONT_SCALE_DEFAULT_INDEX);\n  }\n\n  setLevel(index: number): void {\n    const next = Math.min(FONT_SCALE_LEVELS.length - 1, Math.max(0, Math.round(index)));\n    if (next === this.level()) return;\n    this.level.set(next);\n    this.apply();\n    this.store();\n  }\n\n  private apply(): void {\n    if (typeof document === 'undefined') return;\n    document.documentElement.style.setProperty('--font-scale', String(this.scale()));\n  }\n\n  private readStored(): number {\n    try {\n      const raw = typeof localStorage !== 'undefined' ? localStorage.getItem(FONT_SCALE_STORAGE_KEY) : null;\n      if (raw === null) return FONT_SCALE_DEFAULT_INDEX;\n      const idx = Number(raw);\n      return Number.isInteger(idx) && idx >= 0 && idx < FONT_SCALE_LEVELS.length ? idx : FONT_SCALE_DEFAULT_INDEX;\n    } catch {\n      return FONT_SCALE_DEFAULT_INDEX;\n    }\n  }\n\n  private store(): void {\n    try {\n      localStorage.setItem(FONT_SCALE_STORAGE_KEY, String(this.level()));\n    } catch {\n      // Armazenamento indisponível (modo privado etc.): a preferência vale só nesta sessão.\n    }\n  }\n}\n"],"file":"/chunk-5L6ZTYD2.js"}

@@ -1,0 +1,20 @@
+{
+  "name": "cybertech-app",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "workspaces": [
+    "front-end"
+  ],
+  "scripts": {
+    "build:frontend": "npm run build --workspace=front-end",
+    "build": "npm run build:frontend",
+    "dev": "npm run build:frontend && node server.js",
+    "start": "node server.js",
+    "lint": "node --check server.js && npx tsc --noEmit -p front-end/tsconfig.app.json"
+  },
+  "dependencies": {
+    "dotenv": "^16.4.7",
+    "express": "^4.21.2"
+  }
+}

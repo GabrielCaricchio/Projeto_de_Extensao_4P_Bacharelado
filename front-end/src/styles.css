@@ -14,6 +14,7 @@
   --accent-yellow: #FFB800;
   
   --text-main: #F0F4FC;
+  --text-heading: #FFFFFF;
   --text-muted: #8B9BB4;
   --text-dim: #455570;
 
@@ -24,6 +25,37 @@
   --border-cyan: rgba(0, 229, 255, 0.22);
   --border-cyan-bright: rgba(0, 229, 255, 0.65);
   --border-red: rgba(255, 21, 61, 0.35);
+
+  /* Superfícies do Chatbot */
+  --chat-section-bg: radial-gradient(circle at 50% 20%, rgba(8, 123, 255, 0.08) 0%, rgba(5, 7, 11, 0.98) 75%);
+  --chat-section-border: rgba(0, 229, 255, 0.12);
+  --chat-card-bg: rgba(7, 20, 42, 0.75);
+  --chat-card-border: rgba(0, 229, 255, 0.28);
+  --chat-card-hover-border: rgba(0, 229, 255, 0.45);
+  --chat-card-shadow: 0 20px 50px rgba(0, 0, 0, 0.5), 0 0 30px rgba(0, 229, 255, 0.12);
+  --chat-card-hover-shadow: 0 24px 60px rgba(0, 0, 0, 0.6), 0 0 40px rgba(0, 229, 255, 0.2);
+  --chat-header-bg: linear-gradient(90deg, rgba(8, 123, 255, 0.2) 0%, rgba(0, 229, 255, 0.15) 100%);
+  --chat-header-border: rgba(0, 229, 255, 0.2);
+  --chat-telemetry-bg: rgba(0, 0, 0, 0.4);
+  --chat-telemetry-text: rgba(255, 255, 255, 0.8);
+  --chat-telemetry-border: rgba(255, 255, 255, 0.1);
+  --chat-suggestions-bg: rgba(5, 7, 11, 0.6);
+  --chat-chip-bg: rgba(8, 123, 255, 0.12);
+  --chat-chip-border: rgba(0, 229, 255, 0.25);
+  --chat-chip-text: rgba(255, 255, 255, 0.9);
+  --chat-chip-hover-bg: rgba(0, 229, 255, 0.22);
+  --chat-chip-hover-text: #FFFFFF;
+  --chat-feed-bg: rgba(5, 7, 11, 0.4);
+  --chat-bot-bubble-bg: rgba(14, 26, 49, 0.85);
+  --chat-bot-bubble-border: rgba(0, 229, 255, 0.2);
+  --chat-bot-bubble-text: rgba(255, 255, 255, 0.92);
+  --chat-bot-bubble-shadow: 0 4px 16px rgba(0, 0, 0, 0.3);
+  --chat-input-bar-bg: rgba(5, 7, 11, 0.85);
+  --chat-input-bg: rgba(15, 23, 42, 0.8);
+  --chat-input-focus-bg: rgba(15, 23, 42, 0.95);
+  --chat-input-border: rgba(0, 229, 255, 0.25);
+  --chat-input-text: #FFFFFF;
+  --chat-input-placeholder: rgba(255, 255, 255, 0.38);
 
   /* Variáveis Dinâmicas de Modo (Ciano x Vermelho) */
   --primary-accent: var(--accent-cyan);
@@ -3900,9 +3932,552 @@ main *, main *::before, main *::after { backdrop-filter: none !important; -webki
 .font-size-controls .font-a-small { font-size: 0.72em; }
 .font-size-controls .font-a-big { font-size: 1.05em; }
 
-@media (max-width: 480px) {
-  .tactical-hud-controls { left: 8px; bottom: 8px; gap: 6px; }
-  .font-size-controls { padding-left: 6px; }
-  .font-btn { min-width: 32px; padding: 7px 8px; }
+.topic-highlight-purple {
+  color: #C084FC;
+}
+
+/* ---------- Controles de Tema Claro/Escuro e Modo Estático no HUD ---------- */
+#colorModeToggleBtn .icon-sun { display: none; }
+#colorModeToggleBtn.is-on .icon-sun { display: inline; }
+#colorModeToggleBtn.is-on .icon-moon { display: none; }
+
+#staticModeToggleBtn .icon-pause { display: none; }
+#staticModeToggleBtn.is-on .icon-pause { display: inline; }
+#staticModeToggleBtn.is-on .icon-motion { display: none; }
+
+@media (max-width: 780px) {
+  .tactical-hud-controls {
+    left: 10px;
+    right: 10px;
+    bottom: 10px;
+    max-width: calc(100vw - 20px);
+    flex-wrap: wrap;
+    justify-content: center;
+    border-radius: 18px;
+    gap: 6px;
+    padding: 6px 8px;
+  }
+  .font-size-controls {
+    padding-left: 6px;
+  }
+  .hud-pill-btn {
+    padding: 6px 10px;
+    font-size: 0.68rem;
+  }
+  .font-btn { min-width: 32px; padding: 6px 8px; }
   .font-btn.font-btn-value { min-width: 46px; }
 }
+
+/* ==========================================================================
+   MODO CLARO (LIGHT MODE) — PALETA ILUMINADA DE ALTO CONTRASTE (WCAG AA/AAA)
+   60% fundo claro suave (#F4F7FB) · 30% cartões brancos · 10% azul vibrante
+   ========================================================================== */
+html[data-color-mode="light"] {
+  color-scheme: light;
+  --bg-deep-black: #F4F7FB;
+  --bg-navy: #E8EFF7;
+  --accent-blue: #1D4ED8;
+  --accent-cyan: #0284C7;
+  --accent-cyan-rgb: 2, 132, 199;
+  --accent-red: #DC2626;
+  --accent-red-rgb: 220, 38, 38;
+  --accent-green: #059669;
+  --accent-yellow: #B45309;
+
+  --text-main: #0F172A;
+  --text-heading: #0B1220;
+  --text-muted: #475569;
+  --text-dim: #64748B;
+
+  --bg-card: #FFFFFF;
+  --bg-card-hover: #F8FAFC;
+  --border-subtle: rgba(15, 23, 42, 0.10);
+  --border-cyan: rgba(2, 132, 199, 0.28);
+  --border-cyan-bright: rgba(2, 132, 199, 0.6);
+  --border-red: rgba(220, 38, 38, 0.34);
+
+  --primary-accent: #0284C7;
+  --primary-glow: rgba(2, 132, 199, 0.22);
+  --primary-rgb: 2, 132, 199;
+
+  /* Superfícies do Chatbot no Modo Claro */
+  --chat-section-bg: radial-gradient(circle at 50% 20%, rgba(2, 132, 199, 0.07) 0%, rgba(244, 247, 251, 0.96) 75%);
+  --chat-section-border: rgba(15, 23, 42, 0.08);
+  --chat-card-bg: #FFFFFF;
+  --chat-card-border: rgba(15, 23, 42, 0.12);
+  --chat-card-hover-border: rgba(2, 132, 199, 0.45);
+  --chat-card-shadow: 0 14px 40px rgba(15, 23, 42, 0.08);
+  --chat-card-hover-shadow: 0 18px 46px rgba(15, 23, 42, 0.12);
+  --chat-header-bg: linear-gradient(90deg, rgba(2, 132, 199, 0.10) 0%, rgba(29, 78, 216, 0.05) 100%);
+  --chat-header-border: rgba(15, 23, 42, 0.08);
+  --chat-telemetry-bg: #FFFFFF;
+  --chat-telemetry-text: #334155;
+  --chat-telemetry-border: rgba(15, 23, 42, 0.12);
+  --chat-suggestions-bg: #F8FAFC;
+  --chat-chip-bg: #FFFFFF;
+  --chat-chip-border: rgba(2, 132, 199, 0.26);
+  --chat-chip-text: #0F172A;
+  --chat-chip-hover-bg: rgba(2, 132, 199, 0.12);
+  --chat-chip-hover-text: #0369A1;
+  --chat-feed-bg: #F1F5F9;
+  --chat-bot-bubble-bg: #FFFFFF;
+  --chat-bot-bubble-border: rgba(15, 23, 42, 0.10);
+  --chat-bot-bubble-text: #0F172A;
+  --chat-bot-bubble-shadow: 0 4px 12px rgba(15, 23, 42, 0.06);
+  --chat-input-bar-bg: #FFFFFF;
+  --chat-input-bg: #F8FAFC;
+  --chat-input-focus-bg: #FFFFFF;
+  --chat-input-border: rgba(15, 23, 42, 0.16);
+  --chat-input-text: #0F172A;
+  --chat-input-placeholder: #64748B;
+}
+
+html[data-color-mode="light"] ::selection {
+  background: rgba(2, 132, 199, 0.22);
+  color: #0F172A;
+}
+
+html[data-color-mode="light"] .ambient-fog {
+  background:
+    radial-gradient(70% 55% at 50% 8%, rgba(2, 132, 199, 0.09), transparent 70%),
+    radial-gradient(50% 45% at 90% 90%, rgba(29, 78, 216, 0.06), transparent 70%),
+    linear-gradient(180deg, #F8FAFC, #EDF2F8);
+}
+
+html[data-color-mode="light"] .scanline-overlay,
+html[data-color-mode="light"] .vignette-overlay {
+  opacity: 0;
+}
+
+html[data-color-mode="light"] .beam {
+  background: linear-gradient(180deg, rgba(2, 132, 199, 0.12), transparent 72%);
+}
+
+html[data-color-mode="light"] .hero-scrim {
+  background: radial-gradient(
+    ellipse 52% 44% at 50% 48%,
+    rgba(244, 247, 251, 0.90) 0%,
+    rgba(244, 247, 251, 0.58) 60%,
+    transparent 86%
+  );
+}
+
+html[data-color-mode="light"] .ghost-word {
+  -webkit-text-stroke: 1px rgba(15, 23, 42, 0.06);
+}
+
+/* Cabeçalho & Menu Móvel no Modo Claro */
+html[data-color-mode="light"] .header-inner {
+  background: rgba(255, 255, 255, 0.92);
+  border-color: rgba(15, 23, 42, 0.10);
+  box-shadow: 0 8px 28px rgba(15, 23, 42, 0.08);
+}
+
+html[data-color-mode="light"] .main-header.scrolled .header-inner {
+  background: rgba(255, 255, 255, 0.98);
+  box-shadow: 0 10px 30px rgba(15, 23, 42, 0.12);
+}
+
+html[data-color-mode="light"] .brand-name,
+html[data-color-mode="light"] .section-title,
+html[data-color-mode="light"] .threat-card-title,
+html[data-color-mode="light"] .tmh-title,
+html[data-color-mode="light"] .topic-didactic-heading,
+html[data-color-mode="light"] .quiz-question-title,
+html[data-color-mode="light"] .faq-trigger,
+html[data-color-mode="light"] .hcc-name,
+html[data-color-mode="light"] .footer-brand,
+html[data-color-mode="light"] .modal-title-wrap h3,
+html[data-color-mode="light"] .topic-list-items li strong {
+  color: #0F172A;
+}
+
+html[data-color-mode="light"] .nav-link {
+  color: #475569;
+}
+html[data-color-mode="light"] .nav-link:hover {
+  color: #0F172A;
+  background: rgba(2, 132, 199, 0.09);
+}
+html[data-color-mode="light"] .nav-link.active {
+  color: #0369A1;
+  background: rgba(2, 132, 199, 0.12);
+  border-color: rgba(2, 132, 199, 0.28);
+}
+
+html[data-color-mode="light"] .soc-telemetry-badge {
+  background: #F1F5F9;
+  color: #0F172A;
+  border-color: rgba(15, 23, 42, 0.10);
+}
+
+html[data-color-mode="light"] .mobile-drawer {
+  background: rgba(255, 255, 255, 0.98);
+  border-color: rgba(15, 23, 42, 0.12);
+  box-shadow: 0 18px 46px rgba(15, 23, 42, 0.16);
+}
+html[data-color-mode="light"] .mobile-link {
+  color: #0F172A;
+}
+html[data-color-mode="light"] .mobile-link:hover,
+html[data-color-mode="light"] .mobile-link:focus-visible {
+  color: #0369A1;
+  background: rgba(2, 132, 199, 0.10);
+}
+html[data-color-mode="light"] .mobile-drawer-actions {
+  border-top-color: rgba(15, 23, 42, 0.10);
+}
+
+/* HUD Dock no Modo Claro */
+html[data-color-mode="light"] .tactical-hud-controls {
+  background-color: rgba(255, 255, 255, 0.95);
+  border-color: rgba(15, 23, 42, 0.14);
+  box-shadow: 0 10px 28px rgba(15, 23, 42, 0.12);
+}
+html[data-color-mode="light"] .hud-pill-btn {
+  background: #F8FAFC;
+  border-color: rgba(15, 23, 42, 0.14);
+  color: #0F172A;
+}
+html[data-color-mode="light"] .hud-pill-btn:hover {
+  background: rgba(2, 132, 199, 0.10);
+  border-color: #0284C7;
+}
+html[data-color-mode="light"] .hud-pill-btn.is-on {
+  background: rgba(2, 132, 199, 0.12);
+  border-color: #0284C7;
+}
+html[data-color-mode="light"] .hud-pill-btn.is-on strong {
+  color: #0369A1;
+}
+html[data-color-mode="light"] #audioToggleBtn.is-on {
+  background: rgba(5, 150, 105, 0.10);
+  border-color: #059669;
+}
+html[data-color-mode="light"] #audioToggleBtn.is-on strong {
+  color: #047857;
+}
+html[data-color-mode="light"] .font-size-controls {
+  border-left-color: rgba(15, 23, 42, 0.14);
+}
+html[data-color-mode="light"] .font-btn[disabled],
+html[data-color-mode="light"] .font-btn[disabled]:hover {
+  background: #F1F5F9;
+  border-color: rgba(15, 23, 42, 0.10);
+}
+
+/* Botões no Modo Claro */
+html[data-color-mode="light"] .btn-primary-cyan {
+  background: #0284C7;
+  color: #FFFFFF;
+  box-shadow: 0 6px 20px rgba(2, 132, 199, 0.28);
+}
+html[data-color-mode="light"] .btn-primary-cyan:hover {
+  background: #0369A1;
+  color: #FFFFFF;
+  box-shadow: 0 8px 24px rgba(2, 132, 199, 0.36);
+}
+html[data-color-mode="light"] .btn-outline-cyan {
+  background: rgba(255, 255, 255, 0.92);
+  border-color: rgba(2, 132, 199, 0.38);
+  color: #0F172A;
+}
+html[data-color-mode="light"] .btn-outline-cyan:hover {
+  background: rgba(2, 132, 199, 0.10);
+  border-color: #0284C7;
+  color: #0369A1;
+  box-shadow: 0 6px 18px rgba(2, 132, 199, 0.16);
+}
+html[data-color-mode="light"] .btn-ghost-sm {
+  border-color: rgba(15, 23, 42, 0.18);
+  color: #475569;
+}
+html[data-color-mode="light"] .btn-ghost-sm:hover {
+  color: #0F172A;
+  border-color: #0F172A;
+}
+
+/* Hero no Modo Claro */
+html[data-color-mode="light"] .hero-pill-badge {
+  background: rgba(255, 255, 255, 0.92);
+  border-color: rgba(2, 132, 199, 0.28);
+  box-shadow: 0 6px 20px rgba(15, 23, 42, 0.06);
+}
+html[data-color-mode="light"] .hero-pill-badge .badge-tag,
+html[data-color-mode="light"] .badge-tag {
+  background: rgba(180, 83, 9, 0.12);
+  color: #92400E;
+}
+html[data-color-mode="light"] .ht-word {
+  color: #0F172A;
+}
+html[data-color-mode="light"] .ht-accent .ht-word {
+  background: linear-gradient(120deg, #0F172A 0%, #0369A1 55%, #1D4ED8 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+html[data-color-mode="light"] .hud-panel {
+  background: rgba(255, 255, 255, 0.92);
+  border-color: rgba(15, 23, 42, 0.12);
+  color: #334155;
+  box-shadow: 0 8px 24px rgba(15, 23, 42, 0.08);
+}
+html[data-color-mode="light"] .hp-sim {
+  color: #92400E;
+  border-color: rgba(180, 83, 9, 0.35);
+}
+html[data-color-mode="light"] .hp-feed-list .t-phishing { color: #1D4ED8; }
+html[data-color-mode="light"] .hp-feed-list .t-ransom,
+html[data-color-mode="light"] .hp-feed-list .t-apt { color: #DC2626; }
+html[data-color-mode="light"] .hp-foot { opacity: 0.75; }
+
+/* Grade de Temas & Filtros no Modo Claro */
+html[data-color-mode="light"] .topic-filter-btn {
+  background: #FFFFFF;
+  border-color: rgba(15, 23, 42, 0.14);
+  color: #334155;
+}
+html[data-color-mode="light"] .topic-filter-btn:hover {
+  color: #0369A1;
+  border-color: #0284C7;
+  box-shadow: 0 4px 12px rgba(2, 132, 199, 0.16);
+}
+html[data-color-mode="light"] .topic-filter-btn.active {
+  background: #0284C7;
+  color: #FFFFFF;
+  border-color: #0284C7;
+  box-shadow: 0 6px 18px rgba(2, 132, 199, 0.28);
+}
+
+html[data-color-mode="light"] .threat-card,
+html[data-color-mode="light"] .faq-item,
+html[data-color-mode="light"] .help-channel-card {
+  background-color: #FFFFFF;
+  border-color: rgba(15, 23, 42, 0.10);
+  box-shadow: 0 8px 24px rgba(15, 23, 42, 0.06);
+}
+html[data-color-mode="light"] .threat-card:hover,
+html[data-color-mode="light"] .help-channel-card:hover {
+  border-color: rgba(2, 132, 199, 0.45);
+  box-shadow: 0 14px 32px rgba(15, 23, 42, 0.10);
+}
+html[data-color-mode="light"] .threat-icon-box {
+  background: #EFF6FF;
+  border-color: rgba(2, 132, 199, 0.24);
+}
+html[data-color-mode="light"] .threat-hover-details {
+  border-top-color: rgba(15, 23, 42, 0.08);
+}
+html[data-color-mode="light"] .red-badge {
+  background: rgba(220, 38, 38, 0.10);
+  color: #B91C1C;
+  border-color: rgba(220, 38, 38, 0.28);
+}
+html[data-color-mode="light"] .cyan-badge {
+  background: rgba(2, 132, 199, 0.10);
+  color: #0369A1;
+  border-color: rgba(2, 132, 199, 0.28);
+}
+html[data-color-mode="light"] .green-badge {
+  background: rgba(5, 150, 105, 0.10);
+  color: #047857;
+  border-color: rgba(5, 150, 105, 0.28);
+}
+html[data-color-mode="light"] .purple-badge {
+  background: rgba(124, 58, 237, 0.10);
+  color: #6D28D9;
+  border-color: rgba(124, 58, 237, 0.28);
+}
+html[data-color-mode="light"] .btn-open-topic-guide {
+  background: #F1F5F9;
+  border-color: rgba(2, 132, 199, 0.26);
+  color: #0F172A;
+}
+html[data-color-mode="light"] .btn-open-topic-guide:hover {
+  background: #0284C7;
+  border-color: #0284C7;
+  color: #FFFFFF;
+  box-shadow: 0 6px 16px rgba(2, 132, 199, 0.25);
+}
+
+/* Modal Didático no Modo Claro */
+html[data-color-mode="light"] .modal-overlay {
+  background: rgba(15, 23, 42, 0.52);
+}
+html[data-color-mode="light"] .topic-modal-window {
+  background: #FFFFFF;
+  border-color: rgba(15, 23, 42, 0.14);
+  box-shadow: 0 24px 60px rgba(15, 23, 42, 0.22);
+}
+html[data-color-mode="light"] .topic-modal-header,
+html[data-color-mode="light"] .topic-modal-footer {
+  background: #F8FAFC;
+  border-color: rgba(15, 23, 42, 0.10);
+}
+html[data-color-mode="light"] .modal-close-btn {
+  color: #475569;
+}
+html[data-color-mode="light"] .modal-close-btn:hover {
+  color: #0F172A;
+}
+html[data-color-mode="light"] .topic-didactic-block {
+  background: #F8FAFC;
+  border-color: rgba(15, 23, 42, 0.08);
+}
+html[data-color-mode="light"] .topic-didactic-block.purple-block {
+  border-left-color: #7C3AED;
+}
+html[data-color-mode="light"] .topic-highlight-concept {
+  background: #FEF3C7;
+  color: #92400E;
+}
+html[data-color-mode="light"] .topic-highlight-purple {
+  background: #F3E8FF;
+  color: #6D28D9;
+}
+
+/* Quiz no Modo Claro */
+html[data-color-mode="light"] .quiz-section {
+  background: rgba(226, 232, 240, 0.28);
+}
+html[data-color-mode="light"] .quiz-card {
+  background: #FFFFFF;
+  border-color: rgba(15, 23, 42, 0.12);
+  box-shadow: 0 14px 40px rgba(15, 23, 42, 0.08);
+}
+html[data-color-mode="light"] .quiz-score-badge {
+  background: rgba(5, 150, 105, 0.10);
+  color: #047857;
+  border-color: rgba(5, 150, 105, 0.30);
+}
+html[data-color-mode="light"] .quiz-scenario-box {
+  background: #FFFBEB;
+  border-color: rgba(180, 83, 9, 0.18);
+  color: #1E293B;
+}
+html[data-color-mode="light"] .quiz-opt-btn {
+  background: #F8FAFC;
+  border-color: rgba(15, 23, 42, 0.12);
+  color: #0F172A;
+}
+html[data-color-mode="light"] .quiz-opt-btn:hover:not(:disabled) {
+  background: rgba(2, 132, 199, 0.08);
+  border-color: #0284C7;
+}
+html[data-color-mode="light"] .quiz-opt-letter {
+  background: rgba(15, 23, 42, 0.08);
+  color: #0F172A;
+}
+html[data-color-mode="light"] .quiz-feedback-box.is-safe {
+  background: #ECFDF5;
+  border-color: #059669;
+  color: #065F46;
+}
+html[data-color-mode="light"] .quiz-feedback-box.is-risky {
+  background: #FEF2F2;
+  border-color: #DC2626;
+  color: #991B1B;
+}
+
+/* FAQ, Canais de Ajuda e Rodapé no Modo Claro */
+html[data-color-mode="light"] .faq-item.active {
+  border-color: rgba(2, 132, 199, 0.42);
+  box-shadow: 0 10px 26px rgba(15, 23, 42, 0.08);
+}
+html[data-color-mode="light"] .faq-content {
+  color: #334155;
+}
+html[data-color-mode="light"] .help-channels-section {
+  background: rgba(226, 232, 240, 0.35);
+}
+html[data-color-mode="light"] .main-footer {
+  background: #FFFFFF;
+  border-top-color: rgba(15, 23, 42, 0.10);
+}
+
+/* ==========================================================================
+   MODO ESTÁTICO (PAUSAR TODAS AS ANIMAÇÕES E MOVIMENTOS DO SITE)
+   ========================================================================== */
+html.static-mode {
+  scroll-behavior: auto !important;
+}
+
+html.static-mode *,
+html.static-mode *::before,
+html.static-mode *::after {
+  animation: none !important;
+  animation-duration: 0.01ms !important;
+  animation-iteration-count: 1 !important;
+  transition: none !important;
+  scroll-behavior: auto !important;
+}
+
+/* Restaura o cursor padrão do navegador e esconde a mira animada */
+html.static-mode body,
+html.static-mode body * {
+  cursor: auto;
+}
+html.static-mode a,
+html.static-mode button,
+html.static-mode [role="button"],
+html.static-mode .faq-trigger,
+html.static-mode .threat-card,
+html.static-mode .help-channel-card,
+html.static-mode .suggestion-chip {
+  cursor: pointer !important;
+}
+html.static-mode input,
+html.static-mode textarea,
+html.static-mode select {
+  cursor: text !important;
+}
+html.static-mode .cyber-cursor {
+  display: none !important;
+}
+
+/* Todos os conteúdos imediatamente visíveis sem transições de entrada */
+html.static-mode [data-reveal],
+html.static-mode .entrance-step,
+html.static-mode .hud-panel,
+html.static-mode .sw-i,
+html.static-mode .ht-word,
+html.static-mode .scroll-down-indicator {
+  opacity: 1 !important;
+  translate: 0 0 !important;
+  scale: 1 !important;
+  clip-path: none !important;
+}
+
+/* Remove parallax, inclinação 3D e deslocamentos decorativos ao passar o mouse */
+html.static-mode .hero-world-canvas {
+  transform: none !important;
+  opacity: 1 !important;
+}
+html.static-mode .beam {
+  opacity: 0.35;
+}
+html.static-mode .ghost-word {
+  transform: none !important;
+}
+html.static-mode .threat-card,
+html.static-mode .threat-card:hover,
+html.static-mode .stat-box,
+html.static-mode .stat-box:hover,
+html.static-mode .help-channel-card:hover,
+html.static-mode .btn:hover,
+html.static-mode .btn-magnetic,
+html.static-mode .quiz-opt-btn:hover,
+html.static-mode .brand-logo:hover {
+  transform: none !important;
+  translate: 0 0 !important;
+}
+html.static-mode .threat-card-scanline,
+html.static-mode .logo-pulse,
+html.static-mode .btn-ripple {
+  display: none !important;
+}
+html.static-mode .threat-svg .draw {
+  stroke-dashoffset: 0 !important;
+}
+

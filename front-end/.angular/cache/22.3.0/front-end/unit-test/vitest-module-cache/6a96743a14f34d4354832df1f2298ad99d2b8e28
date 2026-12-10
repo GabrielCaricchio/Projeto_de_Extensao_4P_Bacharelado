@@ -1,0 +1,58 @@
+const __vite_ssr_import_0__ = await __vite_ssr_import__("/chunk-YIOQC474.js", {"importedNames":["QUIZ_QUESTIONS","TOPICS_DATA"]});
+const __vite_ssr_import_1__ = await __vite_ssr_import__("/chunk-CGZBV6BD.js");
+
+
+// src/app/core/topics-data.spec.ts
+describe("topics-data integrity", () => {
+	it("contains 15 unique educational topics with complete didactic blocks", () => {
+		expect(__vite_ssr_import_0__.TOPICS_DATA.length).toBe(15);
+		const ids = new Set(__vite_ssr_import_0__.TOPICS_DATA.map((t) => t.id));
+		expect(ids.size).toBe(__vite_ssr_import_0__.TOPICS_DATA.length);
+		for (const topic of __vite_ssr_import_0__.TOPICS_DATA) {
+			expect(topic.title.trim().length).toBeGreaterThan(0);
+			expect(topic.shortDesc.trim().length).toBeGreaterThan(0);
+			expect([
+				"golpes",
+				"cidadania",
+				"ia",
+				"defesa"
+			]).toContain(topic.category);
+			expect([
+				"cyan-badge",
+				"red-badge",
+				"green-badge",
+				"purple-badge"
+			]).toContain(topic.badgeClass);
+			expect(topic.entenda.text.trim().length).toBeGreaterThan(0);
+			expect(topic.entenda.conceitoChave.trim().length).toBeGreaterThan(0);
+			expect(topic.reconheca.exemplos.length).toBeGreaterThan(0);
+			expect(topic.reconheca.sinaisAlerta.length).toBeGreaterThan(0);
+			expect(topic.previnase.passos.length).toBeGreaterThan(0);
+			expect(topic.saibaAgir.orientacoes.length).toBeGreaterThan(0);
+			expect(topic.saibaAgir.acolhimento.trim().length).toBeGreaterThan(0);
+			expect(topic.revise.checklist.length).toBeGreaterThan(0);
+		}
+	});
+	it("contains valid quiz questions with exactly one safe option each", () => {
+		expect(__vite_ssr_import_0__.QUIZ_QUESTIONS.length).toBe(10);
+		const ids = new Set(__vite_ssr_import_0__.QUIZ_QUESTIONS.map((q) => q.id));
+		expect(ids.size).toBe(__vite_ssr_import_0__.QUIZ_QUESTIONS.length);
+		for (const q of __vite_ssr_import_0__.QUIZ_QUESTIONS) {
+			expect(q.scenario.trim().length).toBeGreaterThan(0);
+			expect(q.question.trim().length).toBeGreaterThan(0);
+			expect(q.options.length).toBeGreaterThanOrEqual(3);
+			const safeOptions = q.options.filter((o) => o.isSafe);
+			expect(safeOptions.length).toBe(1);
+			for (const opt of q.options) {
+				expect(opt.letter.trim().length).toBeGreaterThan(0);
+				expect(opt.text.trim().length).toBeGreaterThan(0);
+				expect(opt.explanation.trim().length).toBeGreaterThan(0);
+			}
+		}
+	});
+});
+//# debugId=7cc0f0b0-7d5f-5f1d-afd7-00f402d59808
+//# sourceMappingURL=spec-app-core-topics-data.js.map
+
+//# vitestCache=W3siZmlsZSI6IjEiLCJpZCI6IjEiLCJpbXBvcnRzIjoiMiIsIm1hcHBpbmdzIjpmYWxzZSwiZGVwcyI6IjMiLCJkeW5hbWljRGVwcyI6IjQiLCJzdGF0aWNNb2NrcyI6bnVsbCwiaGFzQ292ZXJhZ2VEYXRhIjpmYWxzZX0sIi9hcHAvYXBwbGV0L2Zyb250LWVuZC9zcmMvYXBwL2NvcmUvdG9waWNzLWRhdGEuc3BlYy50cyIseyJ1cmxzIjoiNSIsImlkcyI6IjYifSxbIjciLCI4Il0sW10sWyI3IiwiOCJdLHt9LCIvY2h1bmstWUlPUUM0NzQuanMiLCIvY2h1bmstQ0daQlY2QkQuanMiXQ==
+//# vitestSourceMap={"version":3,"mappings":"AAAA,CAAA;;;;;AAEA,SAAS,+BAA+B;CACtC,GAAG,6EAA6E;EAC9E,OAAO,kCAAY,MAAM,EAAE,KAAK,EAAE;EAElC,MAAM,MAAM,IAAI,IAAI,kCAAY,KAAK,MAAM,EAAE,EAAE,CAAC;EAChD,OAAO,IAAI,IAAI,EAAE,KAAK,kCAAY,MAAM;EAExC,WAAW,SAAS,mCAAa;GAC/B,OAAO,MAAM,MAAM,KAAK,EAAE,MAAM,EAAE,gBAAgB,CAAC;GACnD,OAAO,MAAM,UAAU,KAAK,EAAE,MAAM,EAAE,gBAAgB,CAAC;GACvD,OAAO;IAAC;IAAU;IAAa;IAAM;GAAQ,CAAC,EAAE,UAAU,MAAM,QAAQ;GACxE,OAAO;IAAC;IAAc;IAAa;IAAe;GAAc,CAAC,EAAE,UAAU,MAAM,UAAU;GAC7F,OAAO,MAAM,QAAQ,KAAK,KAAK,EAAE,MAAM,EAAE,gBAAgB,CAAC;GAC1D,OAAO,MAAM,QAAQ,cAAc,KAAK,EAAE,MAAM,EAAE,gBAAgB,CAAC;GACnE,OAAO,MAAM,UAAU,SAAS,MAAM,EAAE,gBAAgB,CAAC;GACzD,OAAO,MAAM,UAAU,aAAa,MAAM,EAAE,gBAAgB,CAAC;GAC7D,OAAO,MAAM,UAAU,OAAO,MAAM,EAAE,gBAAgB,CAAC;GACvD,OAAO,MAAM,UAAU,YAAY,MAAM,EAAE,gBAAgB,CAAC;GAC5D,OAAO,MAAM,UAAU,YAAY,KAAK,EAAE,MAAM,EAAE,gBAAgB,CAAC;GACnE,OAAO,MAAM,OAAO,UAAU,MAAM,EAAE,gBAAgB,CAAC;EACzD;CACF,CAAC;CAED,GAAG,yEAAyE;EAC1E,OAAO,qCAAe,MAAM,EAAE,KAAK,EAAE;EAErC,MAAM,MAAM,IAAI,IAAI,qCAAe,KAAK,MAAM,EAAE,EAAE,CAAC;EACnD,OAAO,IAAI,IAAI,EAAE,KAAK,qCAAe,MAAM;EAE3C,WAAW,KAAK,sCAAgB;GAC9B,OAAO,EAAE,SAAS,KAAK,EAAE,MAAM,EAAE,gBAAgB,CAAC;GAClD,OAAO,EAAE,SAAS,KAAK,EAAE,MAAM,EAAE,gBAAgB,CAAC;GAClD,OAAO,EAAE,QAAQ,MAAM,EAAE,uBAAuB,CAAC;GAEjD,MAAM,cAAc,EAAE,QAAQ,QAAQ,MAAM,EAAE,MAAM;GACpD,OAAO,YAAY,MAAM,EAAE,KAAK,CAAC;GAEjC,WAAW,OAAO,EAAE,SAAS;IAC3B,OAAO,IAAI,OAAO,KAAK,EAAE,MAAM,EAAE,gBAAgB,CAAC;IAClD,OAAO,IAAI,KAAK,KAAK,EAAE,MAAM,EAAE,gBAAgB,CAAC;IAChD,OAAO,IAAI,YAAY,KAAK,EAAE,MAAM,EAAE,gBAAgB,CAAC;GACzD;EACF;CACF,CAAC;AACH,CAAC","names":[],"ignoreList":[],"sources":["topics-data.spec.ts"],"sourcesContent":["import { QUIZ_QUESTIONS, TOPICS_DATA } from './topics-data';\n\ndescribe('topics-data integrity', () => {\n  it('contains 15 unique educational topics with complete didactic blocks', () => {\n    expect(TOPICS_DATA.length).toBe(15);\n\n    const ids = new Set(TOPICS_DATA.map((t) => t.id));\n    expect(ids.size).toBe(TOPICS_DATA.length);\n\n    for (const topic of TOPICS_DATA) {\n      expect(topic.title.trim().length).toBeGreaterThan(0);\n      expect(topic.shortDesc.trim().length).toBeGreaterThan(0);\n      expect(['golpes', 'cidadania', 'ia', 'defesa']).toContain(topic.category);\n      expect(['cyan-badge', 'red-badge', 'green-badge', 'purple-badge']).toContain(topic.badgeClass);\n      expect(topic.entenda.text.trim().length).toBeGreaterThan(0);\n      expect(topic.entenda.conceitoChave.trim().length).toBeGreaterThan(0);\n      expect(topic.reconheca.exemplos.length).toBeGreaterThan(0);\n      expect(topic.reconheca.sinaisAlerta.length).toBeGreaterThan(0);\n      expect(topic.previnase.passos.length).toBeGreaterThan(0);\n      expect(topic.saibaAgir.orientacoes.length).toBeGreaterThan(0);\n      expect(topic.saibaAgir.acolhimento.trim().length).toBeGreaterThan(0);\n      expect(topic.revise.checklist.length).toBeGreaterThan(0);\n    }\n  });\n\n  it('contains valid quiz questions with exactly one safe option each', () => {\n    expect(QUIZ_QUESTIONS.length).toBe(10);\n\n    const ids = new Set(QUIZ_QUESTIONS.map((q) => q.id));\n    expect(ids.size).toBe(QUIZ_QUESTIONS.length);\n\n    for (const q of QUIZ_QUESTIONS) {\n      expect(q.scenario.trim().length).toBeGreaterThan(0);\n      expect(q.question.trim().length).toBeGreaterThan(0);\n      expect(q.options.length).toBeGreaterThanOrEqual(3);\n\n      const safeOptions = q.options.filter((o) => o.isSafe);\n      expect(safeOptions.length).toBe(1);\n\n      for (const opt of q.options) {\n        expect(opt.letter.trim().length).toBeGreaterThan(0);\n        expect(opt.text.trim().length).toBeGreaterThan(0);\n        expect(opt.explanation.trim().length).toBeGreaterThan(0);\n      }\n    }\n  });\n});\n"],"file":"/src/app/core/topics-data.spec.ts"}
