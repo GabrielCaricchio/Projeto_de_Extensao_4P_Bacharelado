@@ -17,8 +17,30 @@
   <div class="scanline-overlay"></div>
   <div class="vignette-overlay"></div>
 
-  <!-- HUD Tactical Controls (Audio SFX & Alert Tone Switcher) -->
-  <div class="tactical-hud-controls" id="tacticalHud" role="group" aria-label="Controles de áudio e modo de monitoramento">
+  <!-- HUD Controls (Tema Claro/Escuro, Modo Estático, Áudio & Tamanho da Fonte) -->
+  <div class="tactical-hud-controls" id="tacticalHud" role="group" aria-label="Controles de acessibilidade e exibição">
+    <button class="hud-pill-btn" id="colorModeToggleBtn" type="button" aria-pressed="false" aria-label="Ativar modo claro (tema atual: escuro)" title="Alternar entre modo claro e modo escuro">
+      <svg class="hud-icon icon-sun" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+        <circle cx="10" cy="10" r="3.6" stroke="currentColor" stroke-width="1.6"/>
+        <path d="M10 2.5V4.4M10 15.6V17.5M2.5 10H4.4M15.6 10H17.5M4.7 4.7L6.05 6.05M13.95 13.95L15.3 15.3M15.3 4.7L13.95 6.05M6.05 13.95L4.7 15.3" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>
+      </svg>
+      <svg class="hud-icon icon-moon" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+        <path d="M15.8 12.6A6.5 6.5 0 0 1 7.4 4.2a6.5 6.5 0 1 0 8.4 8.4Z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/>
+      </svg>
+      <span class="hud-label">TEMA <strong id="colorModeStatusText">ESCURO</strong></span>
+    </button>
+
+    <button class="hud-pill-btn" id="staticModeToggleBtn" type="button" aria-pressed="false" aria-label="Ativar modo estático (animações ligadas)" title="Deixar o site estático, pausando todas as animações">
+      <svg class="hud-icon icon-pause" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+        <rect x="5" y="4" width="3.5" height="12" rx="1" fill="currentColor"/>
+        <rect x="11.5" y="4" width="3.5" height="12" rx="1" fill="currentColor"/>
+      </svg>
+      <svg class="hud-icon icon-motion" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+        <path d="M6.5 4.5L15.5 10L6.5 15.5V4.5Z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/>
+      </svg>
+      <span class="hud-label">ESTÁTICO <strong id="staticModeStatusText">OFF</strong></span>
+    </button>
+
     <button class="hud-pill-btn" id="audioToggleBtn" type="button" aria-pressed="false" aria-label="Ativar efeitos sonoros (desligado)" title="Efeitos sonoros opcionais (começam desligados)">
       <svg class="hud-icon" viewBox="0 0 20 20" fill="none" aria-hidden="true">
         <path d="M3 8v4h3l4 3.5v-11L6 8H3Z" fill="currentColor"/>
@@ -624,7 +646,7 @@
             <span class="topic-didactic-tag">04 // SAIBA AGIR</span>
             <h4 class="topic-didactic-heading">E se Acontecer Comigo ou com um Amigo?</h4>
             <ul class="topic-list-items" id="topicModalSaibaAgirList"></ul>
-            <div class="topic-highlight-concept" style="color: #C084FC;" id="topicModalAcolhimento"></div>
+            <div class="topic-highlight-concept topic-highlight-purple" id="topicModalAcolhimento"></div>
           </div>
 
           <!-- 05 REVISE -->

@@ -75,16 +75,23 @@ export const quad = (p0: [number, number], c: [number, number], p2: [number, num
 };
 
 export const CYAN: [number, number, number] = [0, 229, 255];
+export const LIGHT_CYAN: [number, number, number] = [2, 118, 196];
 export const RED: [number, number, number] = [255, 21, 61];
-export const accent = (mix: number): [number, number, number] => [
-  Math.round(lerp(CYAN[0], RED[0], mix)),
-  Math.round(lerp(CYAN[1], RED[1], mix)),
-  Math.round(lerp(CYAN[2], RED[2], mix))
-];
+export const LIGHT_RED: [number, number, number] = [220, 38, 38];
+export const accent = (mix: number): [number, number, number] => {
+  const base = env.light ? LIGHT_CYAN : CYAN;
+  const alert = env.light ? LIGHT_RED : RED;
+  return [
+    Math.round(lerp(base[0], alert[0], mix)),
+    Math.round(lerp(base[1], alert[1], mix)),
+    Math.round(lerp(base[2], alert[2], mix))
+  ];
+};
 export const rgba = (c: [number, number, number], a: number) => `rgba(${c[0]},${c[1]},${c[2]},${a})`;
 
 export const env = {
   reduced: false,
+  light: false,
   fine: true,
   mobile: false
 };
@@ -127,8 +134,13 @@ export class AnimationLoop {
   public mix = 0;
   public targetMix = 0;
   public scrollVel = 0;
+  public paused = false;
 
   private frame = (now: number) => {
+    if (this.paused) {
+      this.raf = 0;
+      return;
+    }
     const dt = Math.min(0.05, (now - this.last) / 1000);
     this.last = now;
 
@@ -146,14 +158,28 @@ export class AnimationLoop {
         t.fn(dt, now / 1000);
       }
     });
-    this.raf = anyActive ? requestAnimationFrame(this.frame) : 0;
+    this.raf = anyActive && !this.paused ? requestAnimationFrame(this.frame) : 0;
   };
 
   wake(): void {
+    if (this.paused) return;
     if (!this.raf && typeof requestAnimationFrame !== 'undefined') {
       this.last = performance.now();
       this.raf = requestAnimationFrame(this.frame);
     }
+  }
+
+  pause(): void {
+    this.paused = true;
+    if (this.raf) {
+      cancelAnimationFrame(this.raf);
+      this.raf = 0;
+    }
+  }
+
+  resume(): void {
+    this.paused = false;
+    this.wake();
   }
 
   add(fn: (dt: number, t: number) => void, opts?: { active?: boolean }): LoopTask {
@@ -168,15 +194,43 @@ export class AnimationLoop {
   }
 
   stopAll(): void {
+    this.paused = false;
     if (this.raf) {
       cancelAnimationFrame(this.raf);
       this.raf = 0;
     }
     this.tasks.clear();
+    CANVAS_CONTROLLERS.clear();
   }
 }
 
 export const Loop = new AnimationLoop();
+
+interface CanvasController {
+  drawStill: () => void;
+  setStatic: (isStatic: boolean) => void;
+}
+const CANVAS_CONTROLLERS = new Set<CanvasController>();
+
+export function redrawAllCanvases(): void {
+  CANVAS_CONTROLLERS.forEach((ctrl) => ctrl.drawStill());
+}
+
+export function setEngineStaticMode(isStatic: boolean): void {
+  env.reduced = isStatic;
+  if (isStatic) {
+    Loop.pause();
+  }
+  CANVAS_CONTROLLERS.forEach((ctrl) => ctrl.setStatic(isStatic));
+  if (!isStatic) {
+    Loop.resume();
+  }
+}
+
+export function setEngineLightMode(isLight: boolean): void {
+  env.light = isLight;
+  redrawAllCanvases();
+}
 
 export function gate(el: HTMLElement, task: LoopTask, margin?: string): void {
   if (typeof window === 'undefined' || !('IntersectionObserver' in window)) {
@@ -241,21 +295,42 @@ export function animateCanvas(
   if (!c || !c.ctx) return null;
   opts = opts || {};
   const prev = c.onResize;
-  if (env.reduced && !opts.alwaysAnimate) {
-    const still = () => {
-      if (prev) prev();
-      draw(0, opts?.staticTime || 6, true);
-    };
-    c.onResize = still;
-    still();
-    return null;
+  const staticTime = opts.staticTime || 6;
+  const task = Loop.add((dt, t) => draw(dt, t, false), { active: false });
+
+  let isIntersecting = true;
+  if (typeof window !== 'undefined' && 'IntersectionObserver' in window) {
+    const io = new IntersectionObserver((entries) => {
+      entries.forEach((en) => {
+        isIntersecting = en.isIntersecting;
+        task.active = isIntersecting && (!env.reduced || Boolean(opts?.alwaysAnimate));
+        if (task.active) Loop.wake();
+      });
+    }, { rootMargin: opts.margin || '120px 0px' });
+    io.observe(c.canvas);
   }
-  const task = Loop.add((dt, t) => draw(dt, t, false));
+
+  const drawStill = () => {
+    draw(0, staticTime, true);
+  };
+
+  const applyStaticState = (isStatic: boolean) => {
+    if (isStatic && !opts?.alwaysAnimate) {
+      task.active = false;
+      drawStill();
+    } else {
+      task.active = isIntersecting;
+      if (task.active) Loop.wake();
+    }
+  };
+
   c.onResize = () => {
     if (prev) prev();
-    if (!task.active) draw(0, performance.now() / 1000, false);
+    if (!task.active) drawStill();
   };
-  gate(c.canvas, task, opts.margin);
+
+  CANVAS_CONTROLLERS.add({ drawStill, setStatic: applyStaticState });
+  applyStaticState(env.reduced);
   return task;
 }
 
@@ -727,7 +802,7 @@ export class WorldScene {
       ctx.fill();
       if (labelOn && k > 0.8) {
         ctx.font = '10px "JetBrains Mono", monospace';
-        ctx.fillStyle = 'rgba(255,255,255,0.7)';
+        ctx.fillStyle = env.light ? 'rgba(15,23,42,0.78)' : 'rgba(255,255,255,0.7)';
         ctx.fillText(hero ? hb.tag : hb.name, p[0] + 9, p[1] - 8);
       }
     });
@@ -796,10 +871,10 @@ export class WorldScene {
         ctx.lineWidth = a.o.cat === 'ransomware' ? 2.2 : 1.5;
         ctx.stroke();
         if (a.p < 1) {
-          glow(ctx, 'red', hp[0], hp[1], 13, 0.95);
+          glow(ctx, 'red', hp[0], hp[1], 13, env.light ? 0.55 : 0.95);
           ctx.beginPath();
           ctx.arc(hp[0], hp[1], 2.4, 0, 6.283);
-          ctx.fillStyle = '#FFD0D6';
+          ctx.fillStyle = env.light ? '#DC2626' : '#FFD0D6';
           ctx.fill();
         } else {
           this.ripples.push({ lon: a.h.lon, lat: a.h.lat, start: t, max: 30, col: 'g', life: 0.9 });

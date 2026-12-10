@@ -70,6 +70,18 @@ describe('App', () => {
     expect(compiled.querySelector('#investigacaoSim')).toBeNull();
   });
 
+  it('preserves SVG help-channel icons and keeps the removed API badge absent', () => {
+    const helpChannels = Array.from(compiled.querySelectorAll<HTMLAnchorElement>('.help-channel-card'));
+
+    expect(helpChannels.length).toBe(4);
+    for (const channel of helpChannels) {
+      expect(channel.querySelector('.hcc-icon svg')).not.toBeNull();
+    }
+    expect(compiled.querySelector('.chatbot-telemetry-badge')).toBeNull();
+    expect(compiled.querySelector('#colorModeToggleBtn')).not.toBeNull();
+    expect(compiled.querySelector('#staticModeToggleBtn')).not.toBeNull();
+  });
+
   it('maps every threat card topicId in the template to TOPICS_DATA', () => {
     const cards = Array.from(compiled.querySelectorAll<HTMLElement>('.threat-card[data-topic-id]'));
     expect(cards.length).toBe(TOPICS_DATA.length);

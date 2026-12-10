@@ -3,6 +3,7 @@ import { TacticalAudioService } from './services/tactical-audio.service';
 import { ThemeService, CyberTheme } from './services/theme.service';
 import { ChatService } from './services/chat.service';
 import { FontSizeService } from './services/font-size.service';
+import { DisplayPreferencesService } from './services/display-preferences.service';
 import {
   Loop,
   WorldScene,
@@ -22,7 +23,9 @@ import {
   easeInOut,
   pointer,
   env,
-  HUBS
+  HUBS,
+  setEngineLightMode,
+  setEngineStaticMode
 } from './core/cyber-engine';
 import { TOPICS_DATA, TopicDetail, QUIZ_QUESTIONS, QuizQuestion } from './core/topics-data';
 
@@ -37,6 +40,7 @@ export class App {
   private readonly theme = inject(ThemeService);
   private readonly chat = inject(ChatService);
   private readonly fontSize = inject(FontSizeService);
+  private readonly displayPrefs = inject(DisplayPreferencesService);
   private readonly destroyRef = inject(DestroyRef);
 
   constructor() {
@@ -70,6 +74,15 @@ export class App {
     const $ = (sel: string, root: ParentNode = document): HTMLElement | null => root.querySelector(sel);
     const $$ = (sel: string, root: ParentNode = document): HTMLElement[] => Array.from(root.querySelectorAll(sel));
 
+    const displayPrefs = this.displayPrefs;
+    const unsubscribers: Array<() => void> = [];
+    let finishHeroIntro: (() => void) | null = null;
+    let revealAllPending: (() => void) | null = null;
+
+    // Aplica preferências salvas de exibição antes de iniciar os canvases e animações
+    setEngineLightMode(displayPrefs.colorMode() === 'light');
+    setEngineStaticMode(displayPrefs.staticMode());
+
     // -------------------------------------------------------------
     // 01. CURSOR RETICULAR & TEMA & HUD
     // -------------------------------------------------------------
@@ -85,14 +98,31 @@ export class App {
       listen(document, 'pointerleave', () => { cursor.style.opacity = '0'; });
 
       const task = Loop.add((dt) => {
+        if (env.reduced) {
+          task.active = false;
+          cursor.style.opacity = '0';
+          return;
+        }
         const k = Math.min(1, dt * 14);
         px += (pointer.x - px) * k;
         py += (pointer.y - py) * k;
         if (Math.abs(pointer.x - px) < 0.3 && Math.abs(pointer.y - py) < 0.3) task.active = false;
         cursor.style.transform = `translate3d(${px.toFixed(1)}px, ${py.toFixed(1)}px, 0) translate(-50%, -50%)`;
-      });
+      }, { active: false });
+
+      const syncCursorVisibility = (isStatic: boolean) => {
+        cursor.style.display = isStatic ? 'none' : '';
+        if (isStatic) {
+          task.active = false;
+          cursor.style.opacity = '0';
+          cursor.classList.remove('hovering');
+        }
+      };
+      syncCursorVisibility(displayPrefs.staticMode());
+      unsubscribers.push(displayPrefs.onStaticModeChange(syncCursorVisibility));
 
       listen(window, 'pointermove', () => {
+        if (env.reduced) return;
         cursor.style.opacity = '1';
         task.active = true;
         Loop.wake();
@@ -100,6 +130,7 @@ export class App {
 
       const sel = 'a, button, input, select, textarea, [role="button"], .faq-trigger, .threat-card, .importance-card, .article-card, .holo-pillar-card';
       listen(document, 'pointerover', (e: Event) => {
+        if (env.reduced) return;
         const t = (e.target as Element).closest && (e.target as Element).closest(sel);
         if (t) {
           cursor.classList.add('hovering');
@@ -113,6 +144,74 @@ export class App {
     };
 
     const initHudControls = () => {
+      // Modo Claro / Escuro
+      const colorModeBtn = $('#colorModeToggleBtn');
+      const colorModeText = $('#colorModeStatusText');
+      const syncColorModeUi = () => {
+        const isLight = displayPrefs.colorMode() === 'light';
+        if (colorModeBtn) {
+          colorModeBtn.classList.toggle('is-on', isLight);
+          colorModeBtn.setAttribute('aria-pressed', String(isLight));
+          colorModeBtn.setAttribute(
+            'aria-label',
+            isLight ? 'Ativar modo escuro (tema atual: claro)' : 'Ativar modo claro (tema atual: escuro)'
+          );
+          colorModeBtn.setAttribute(
+            'title',
+            isLight ? 'Voltar para o modo escuro' : 'Ativar modo claro (mais iluminado)'
+          );
+        }
+        if (colorModeText) colorModeText.textContent = isLight ? 'CLARO' : 'ESCURO';
+      };
+      if (colorModeBtn) {
+        listen(colorModeBtn, 'click', () => {
+          const next = displayPrefs.toggleColorMode();
+          setEngineLightMode(next === 'light');
+          syncColorModeUi();
+          audio.playTone(next === 'light' ? 880 : 620, 0.05, 'sine', 0.03);
+        });
+      }
+      syncColorModeUi();
+
+      // Modo Estático (pausar animações)
+      const staticModeBtn = $('#staticModeToggleBtn');
+      const staticModeText = $('#staticModeStatusText');
+      const syncStaticModeUi = () => {
+        const isStatic = displayPrefs.staticMode();
+        if (staticModeBtn) {
+          staticModeBtn.classList.toggle('is-on', isStatic);
+          staticModeBtn.setAttribute('aria-pressed', String(isStatic));
+          staticModeBtn.setAttribute(
+            'aria-label',
+            isStatic ? 'Desativar modo estático (animações pausadas)' : 'Ativar modo estático (animações ligadas)'
+          );
+          staticModeBtn.setAttribute(
+            'title',
+            isStatic ? 'Reativar animações do site' : 'Deixar o site estático, pausando todas as animações'
+          );
+        }
+        if (staticModeText) staticModeText.textContent = isStatic ? 'ON' : 'OFF';
+      };
+      if (staticModeBtn) {
+        listen(staticModeBtn, 'click', () => {
+          const isStatic = displayPrefs.toggleStaticMode();
+          setEngineStaticMode(isStatic);
+          if (isStatic) {
+            finishHeroIntro?.();
+            revealAllPending?.();
+            $$('.threat-card, .quiz-card, .help-channel-card').forEach((el) => {
+              el.style.setProperty('--rx', '0deg');
+              el.style.setProperty('--ry', '0deg');
+            });
+            $$('.btn-magnetic').forEach((b) => { b.style.translate = ''; });
+          }
+          syncStaticModeUi();
+          Scroll.refresh();
+          audio.playTone(isStatic ? 540 : 760, 0.05, 'sine', 0.03);
+        });
+      }
+      syncStaticModeUi();
+
       const audioBtn = $('#audioToggleBtn');
       const audioText = $('#audioStatusText');
 
@@ -223,17 +322,19 @@ export class App {
         Loop.scrollVel = (y - lastY) / Math.max(0.016, 0.05);
         lastY = y;
 
-        for (let i = 0; i < scrubs.length; i++) {
-          const el = scrubs[i];
-          const r = el.getBoundingClientRect();
-          const passage = clamp((vh - r.top) / (vh + r.height), 0, 1);
-          const center = (r.top + r.height / 2 - vh / 2) / vh;
-          const exit = clamp(-r.top / r.height, 0, 1);
-          const enter = clamp((vh - r.top) / vh, 0, 1);
-          el.style.setProperty('--p', passage.toFixed(4));
-          el.style.setProperty('--c', center.toFixed(4));
-          el.style.setProperty('--e', exit.toFixed(4));
-          el.style.setProperty('--n', enter.toFixed(4));
+        if (!env.reduced) {
+          for (let i = 0; i < scrubs.length; i++) {
+            const el = scrubs[i];
+            const r = el.getBoundingClientRect();
+            const passage = clamp((vh - r.top) / (vh + r.height), 0, 1);
+            const center = (r.top + r.height / 2 - vh / 2) / vh;
+            const exit = clamp(-r.top / r.height, 0, 1);
+            const enter = clamp((vh - r.top) / vh, 0, 1);
+            el.style.setProperty('--p', passage.toFixed(4));
+            el.style.setProperty('--c', center.toFixed(4));
+            el.style.setProperty('--e', exit.toFixed(4));
+            el.style.setProperty('--n', enter.toFixed(4));
+          }
         }
 
         // Iluminação da cena
@@ -372,6 +473,7 @@ export class App {
         steps.forEach((s) => s[1]());
         scene.skipIntro();
       };
+      finishHeroIntro = finishNow;
 
       if (env.reduced) {
         finishNow();
@@ -454,10 +556,8 @@ export class App {
       if (typeof IntersectionObserver !== 'undefined') {
         new IntersectionObserver((en) => { heroVisible = en[0].isIntersecting; }).observe(hero);
       }
-      if (!env.reduced) {
-        addInterval(() => { if (heroVisible && !document.hidden) addFeed(); }, 2400);
-        addInterval(() => { if (heroVisible && !document.hidden) tickBars(); }, 950);
-      }
+      addInterval(() => { if (heroVisible && !document.hidden && !env.reduced) addFeed(); }, 2400);
+      addInterval(() => { if (heroVisible && !document.hidden && !env.reduced) tickBars(); }, 950);
     };
     // -------------------------------------------------------------
     // 08. FAQ ACCORDION
@@ -502,7 +602,7 @@ export class App {
         });
       });
 
-      if (!env.fine || env.reduced) return;
+      if (!env.fine) return;
       const sel = '.threat-card, .quiz-card, .help-channel-card';
       let raf = 0, last: HTMLElement | null = null;
       const reset = (el: HTMLElement) => {
@@ -511,6 +611,10 @@ export class App {
       };
 
       listen(document, 'pointermove', (e: Event) => {
+        if (env.reduced) {
+          if (last) { reset(last); last = null; }
+          return;
+        }
         const target = e.target as Element;
         const el = (target.closest && target.closest(sel)) as HTMLElement | null;
         if (!el) {
@@ -522,6 +626,10 @@ export class App {
         if (raf) return;
         raf = requestAnimationFrame(() => {
           raf = 0;
+          if (env.reduced) {
+            reset(el);
+            return;
+          }
           const r = el.getBoundingClientRect();
           const x = pointer.x - r.left, y = pointer.y - r.top;
           el.style.setProperty('--mx', x + 'px');
@@ -548,9 +656,13 @@ export class App {
         window.setTimeout(() => s.remove(), 650);
       });
 
-      if (!env.fine || env.reduced) return;
+      if (!env.fine) return;
       $$('.btn-magnetic').forEach((b) => {
         listen(b, 'pointermove', (e: Event) => {
+          if (env.reduced) {
+            b.style.translate = '';
+            return;
+          }
           const me = e as MouseEvent;
           const r = b.getBoundingClientRect();
           const dx = (me.clientX - (r.left + r.width / 2)) / r.width;
@@ -616,12 +728,22 @@ export class App {
 
     const initRevealObserver = () => {
       let pending = $$('[data-reveal]');
-      if (env.reduced) {
+      const revealAll = () => {
         pending.forEach((el) => el.classList.add('in'));
+        pending = [];
+      };
+      revealAllPending = revealAll;
+
+      if (env.reduced) {
+        revealAll();
         return;
       }
       const check = (y?: number, vh?: number) => {
         if (!pending.length) return;
+        if (env.reduced) {
+          revealAll();
+          return;
+        }
         const h = vh || window.innerHeight;
         const rects = pending.map((el) => el.getBoundingClientRect());
         const still: HTMLElement[] = [];
@@ -694,14 +816,14 @@ export class App {
           topic.reconheca.exemplos.forEach((ex) => {
             const d = document.createElement('div');
             d.style.marginBottom = '12px';
-            d.innerHTML = `<strong style="color: #FFFFFF; display: block; margin-bottom: 2px;">• ${ex.title}:</strong> <span style="font-size: 0.88rem; color: var(--text-muted);">${ex.desc}</span>`;
+            d.innerHTML = `<strong style="color: var(--text-heading, var(--text-main)); display: block; margin-bottom: 2px;">• ${ex.title}:</strong> <span style="font-size: 0.88rem; color: var(--text-muted);">${ex.desc}</span>`;
             exBox.appendChild(d);
           });
           if (topic.reconheca.sinaisAlerta.length) {
             const sa = document.createElement('div');
             sa.style.marginTop = '14px';
             sa.style.paddingTop = '10px';
-            sa.style.borderTop = '1px solid rgba(255,255,255,0.08)';
+            sa.style.borderTop = '1px solid var(--border-subtle)';
             sa.innerHTML = `<strong style="color: var(--accent-red); font-size: 0.8rem; display: block; margin-bottom: 6px;">⚠️ SINAIS DE ALERTA:</strong>`;
             const ul = document.createElement('ul');
             ul.className = 'topic-list-items';
@@ -798,7 +920,7 @@ export class App {
           closeModal();
           const chatSec = document.getElementById('chatbot');
           if (chatSec) {
-            chatSec.scrollIntoView?.({ behavior: 'smooth' });
+            chatSec.scrollIntoView?.({ behavior: env.reduced ? 'auto' : 'smooth' });
           }
           const chatInput = $('#chatInputText') as HTMLInputElement | null;
           if (chatInput) {
@@ -1087,6 +1209,7 @@ export class App {
     this.destroyRef.onDestroy(() => {
       Loop.stopAll();
       intervals.forEach(clearInterval);
+      unsubscribers.forEach((fn) => fn());
       eventListeners.forEach(({ target, type, listener, opts }) => {
         target.removeEventListener(type, listener, opts);
       });
