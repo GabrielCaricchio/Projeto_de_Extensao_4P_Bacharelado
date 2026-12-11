@@ -2,7 +2,7 @@ import { Injectable, inject, signal } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Observable, catchError, map, of } from 'rxjs';
 
-export const CHAT_HISTORY_LIMIT = 20;
+export const CHAT_HISTORY_LIMIT = 100;
 export const CHAT_HISTORY_STORAGE_KEY = 'cybertech-chat-history';
 
 export type ChatMessageSender = 'user' | 'assistant';
