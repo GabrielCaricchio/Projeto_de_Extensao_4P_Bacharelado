@@ -61,10 +61,11 @@ describe('ChatService', () => {
     expect(statusCode).toBe(502);
   });
 
-  it('saves user and AI messages identifying sender, persists in localStorage, and keeps at most 20 messages', () => {
-    expect(CHAT_HISTORY_LIMIT).toBe(20);
+  it('saves user and AI messages identifying sender, persists in localStorage, and keeps at most 100 messages', () => {
+    expect(CHAT_HISTORY_LIMIT).toBe(100);
 
-    for (let i = 1; i <= 12; i++) {
+    const totalPairs = CHAT_HISTORY_LIMIT / 2 + 2; // 52 pairs = 104 messages -> trims first 4 messages
+    for (let i = 1; i <= totalPairs; i++) {
       let result: ChatSendResult | undefined;
       service.sendMessageAndSave(`Pergunta ${i}`).subscribe((res) => {
         result = res;
@@ -82,14 +83,14 @@ describe('ChatService', () => {
       req.flush({
         reply: `Resposta ${i}`,
         sender: 'CyberBot',
-        timestamp: `2026-12-10T12:00:${String(i).padStart(2, '0')}.000Z`,
+        timestamp: `2026-12-10T12:00:${String(i % 60).padStart(2, '0')}.000Z`,
         apiAvailable: true
       });
       expect(result?.isUnavailable).toBe(false);
     }
 
     const history = service.history();
-    expect(history.length).toBe(20);
+    expect(history.length).toBe(CHAT_HISTORY_LIMIT);
     // First 4 messages (Pergunta 1, Resposta 1, Pergunta 2, Resposta 2) trimmed out
     expect(history[0].sender).toBe('user');
     expect(history[0].senderName).toBe('Você');
@@ -99,25 +100,25 @@ describe('ChatService', () => {
     expect(history[1].senderName).toBe('CyberBot');
     expect(history[1].text).toBe('Resposta 3');
 
-    expect(history[18].sender).toBe('user');
-    expect(history[18].text).toBe('Pergunta 12');
-    expect(history[19].sender).toBe('assistant');
-    expect(history[19].text).toBe('Resposta 12');
+    expect(history[CHAT_HISTORY_LIMIT - 2].sender).toBe('user');
+    expect(history[CHAT_HISTORY_LIMIT - 2].text).toBe(`Pergunta ${totalPairs}`);
+    expect(history[CHAT_HISTORY_LIMIT - 1].sender).toBe('assistant');
+    expect(history[CHAT_HISTORY_LIMIT - 1].text).toBe(`Resposta ${totalPairs}`);
 
     // Verify localStorage persistence across fresh service instance
     const storedRaw = localStorage.getItem(CHAT_HISTORY_STORAGE_KEY);
     expect(storedRaw).toBeTruthy();
     const storedParsed = JSON.parse(storedRaw!);
-    expect(storedParsed.length).toBe(20);
+    expect(storedParsed.length).toBe(CHAT_HISTORY_LIMIT);
 
     TestBed.resetTestingModule();
     TestBed.configureTestingModule({
       providers: [provideHttpClient(), provideHttpClientTesting()]
     });
     const reloadedService = TestBed.inject(ChatService);
-    expect(reloadedService.history().length).toBe(20);
+    expect(reloadedService.history().length).toBe(CHAT_HISTORY_LIMIT);
     expect(reloadedService.history()[0].text).toBe('Pergunta 3');
-    expect(reloadedService.history()[19].sender).toBe('assistant');
+    expect(reloadedService.history()[CHAT_HISTORY_LIMIT - 1].sender).toBe('assistant');
 
     reloadedService.clearHistory();
     expect(reloadedService.history().length).toBe(0);

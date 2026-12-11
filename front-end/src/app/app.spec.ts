@@ -7,7 +7,7 @@ import { QUIZ_QUESTIONS, TOPICS_DATA } from './core/topics-data';
 import { FONT_SCALE_LEVELS, FONT_SCALE_STORAGE_KEY } from './services/font-size.service';
 import { CYBER_APPEARANCE_STORAGE_KEY, CYBER_STATIC_STORAGE_KEY } from './services/theme.service';
 import { PREFERRED_MODE_STORAGE_KEY, SIMPLE_TUTORIAL_SEEN_KEY } from './services/site-mode.service';
-import { CHAT_HISTORY_STORAGE_KEY } from './services/chat.service';
+import { CHAT_HISTORY_LIMIT, CHAT_HISTORY_STORAGE_KEY } from './services/chat.service';
 import { HELP_CHANNELS } from './core/shared-content';
 
 describe('App (Dual Experience: Mode Selector, Focused Navigation, Cybernetic & Simple)', () => {
@@ -622,7 +622,7 @@ describe('App (Dual Experience: Mode Selector, Focused Navigation, Cybernetic & 
     expect(document.body.classList.contains('cyber-motion-enabled')).toBe(false);
   });
 
-  it('keeps the last 20 chat messages with user/AI sender labels across Simple Mode and Cybernetic Mode', () => {
+  it('keeps the last 100 chat messages with user/AI sender labels across Simple Mode and Cybernetic Mode', () => {
     enterSimpleMode();
     compiled.querySelector<HTMLButtonElement>('#closeTutorialBtn')?.click();
     fixture.detectChanges();
@@ -633,8 +633,9 @@ describe('App (Dual Experience: Mode Selector, Focused Navigation, Cybernetic & 
     const simpleForm = compiled.querySelector<HTMLFormElement>('#simpleChatForm')!;
     const simpleInput = compiled.querySelector<HTMLInputElement>('#simpleChatInputText')!;
 
-    // Send 11 pairs (22 messages total) so the history trims to the last 20 messages
-    for (let i = 1; i <= 11; i++) {
+    // Send 51 pairs (102 messages total) so the history trims to the last 100 messages
+    const totalPairs = CHAT_HISTORY_LIMIT / 2 + 1;
+    for (let i = 1; i <= totalPairs; i++) {
       simpleInput.value = `Dúvida ${i}`;
       simpleInput.dispatchEvent(new Event('input'));
       fixture.detectChanges();
@@ -645,23 +646,25 @@ describe('App (Dual Experience: Mode Selector, Focused Navigation, Cybernetic & 
       req.flush({
         reply: `Orientação ${i}`,
         sender: 'CyberBot',
-        timestamp: `2026-12-10T14:00:${String(i).padStart(2, '0')}.000Z`,
+        timestamp: `2026-12-10T14:00:${String(i % 60).padStart(2, '0')}.000Z`,
         apiAvailable: true
       });
       fixture.detectChanges();
     }
 
     const simpleRows = Array.from(compiled.querySelectorAll<HTMLElement>('#simpleChatFeed .simple-chat-row'));
-    expect(simpleRows.length).toBe(20);
+    expect(simpleRows.length).toBe(CHAT_HISTORY_LIMIT);
     expect(simpleRows[0].dataset['sender']).toBe('user');
     expect(simpleRows[0].textContent).toContain('Você');
     expect(simpleRows[0].textContent).toContain('Dúvida 2');
     expect(simpleRows[1].dataset['sender']).toBe('assistant');
     expect(simpleRows[1].textContent).toContain('CyberBot');
     expect(simpleRows[1].textContent).toContain('Orientação 2');
-    expect(compiled.querySelector('.simple-chat-history-status')?.textContent).toContain('20/20');
+    expect(compiled.querySelector('.simple-chat-history-status')?.textContent).toContain(
+      `${CHAT_HISTORY_LIMIT}/${CHAT_HISTORY_LIMIT}`
+    );
 
-    // Switch to Cybernetic Mode and confirm the same 20 messages are restored with sender labels
+    // Switch to Cybernetic Mode and confirm the same 100 messages are restored with sender labels
     compiled.querySelector<HTMLButtonElement>('#simpleBackToLockBtn')!.click();
     fixture.detectChanges();
     enterCyberneticMode();
@@ -669,15 +672,19 @@ describe('App (Dual Experience: Mode Selector, Focused Navigation, Cybernetic & 
     fixture.detectChanges();
 
     const cyberRows = Array.from(compiled.querySelectorAll<HTMLElement>('#chatMessagesFeed .chat-bubble-row'));
-    expect(cyberRows.length).toBe(20);
+    expect(cyberRows.length).toBe(CHAT_HISTORY_LIMIT);
     expect(cyberRows[0].dataset['sender']).toBe('user');
     expect(cyberRows[0].querySelector('.chat-sender')?.textContent).toBe('Você');
     expect(cyberRows[1].dataset['sender']).toBe('assistant');
     expect(cyberRows[1].querySelector('.chat-sender')?.textContent).toBe('CyberBot');
-    expect(compiled.querySelector('#cyberChatHistoryCount')?.textContent).toContain('20/20');
+    expect(compiled.querySelector('#cyberChatHistoryCount')?.textContent).toContain(
+      `${CHAT_HISTORY_LIMIT}/${CHAT_HISTORY_LIMIT}`
+    );
 
     compiled.querySelector<HTMLButtonElement>('#cyberClearChatBtn')!.click();
-    expect(compiled.querySelector('#cyberChatHistoryCount')?.textContent).toContain('0/20');
+    expect(compiled.querySelector('#cyberChatHistoryCount')?.textContent).toContain(
+      `0/${CHAT_HISTORY_LIMIT}`
+    );
     expect(localStorage.getItem(CHAT_HISTORY_STORAGE_KEY)).toBeNull();
   });
 });
