@@ -1023,40 +1023,7 @@
   font-size: 0.92rem;
   color: var(--text-muted);
 }
-:host-context(body.cyber-light-theme) .cyber-emergency-banner {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  flex-wrap: wrap;
-  gap: 14px;
-  padding: 18px 20px;
-  margin-bottom: 16px;
-  border-radius: 16px;
-  background: rgba(255, 21, 61, 0.12);
-  border: 1.5px solid rgba(255, 21, 61, 0.45);
-}
-.cyber-emergency-banner p {
-  margin-top: 4px;
-  font-size: 0.92rem;
-  color: #fecdd3;
-}
-.cyber-emergency-btn {
-  min-height: 48px;
-}
-:host-context(body.cyber-light-theme) .cyber-emergency-banner {
-  background: #fff1f2;
-  border-color: #e11d48;
-  color: #881337;
-}
-:host-context(body.cyber-light-theme) .cyber-emergency-banner p {
-  color: #9f1239;
-}
-:host-context(body.cyber-light-theme) .cyber-emergency-btn {
-  background: #e11d48;
-  border-color: #e11d48;
-  color: #ffffff;
-}
-.cyber-faq-shortcut-banner {
+:host-context(body.cyber-light-theme) .cyber-faq-shortcut-banner {
   background: #ffffff;
   border-color: rgba(2, 132, 199, 0.24);
   color: #0f172a;
