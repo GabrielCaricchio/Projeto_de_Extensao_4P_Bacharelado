@@ -4,6 +4,8 @@ import {
   CYAN,
   HUBS,
   HUB_BY_ID,
+  LIGHT_BLUE,
+  LIGHT_RED,
   ORIGINS,
   RED,
   WorldScene,
@@ -11,9 +13,12 @@ import {
   clamp,
   easeInOut,
   easeOut,
+  env,
+  isMotionDisabled,
   lerp,
   quad,
   rgba,
+  setEngineStaticMode,
   smooth
 } from './cyber-engine';
 
@@ -119,6 +124,34 @@ describe('cyber-engine helpers and WorldScene', () => {
       expect(hit).toEqual(scene.markerPos[0].o);
       expect(scene.markerAt(-9999, -9999)).toBeNull();
     } finally {
+      HTMLCanvasElement.prototype.getContext = origGetContext;
+    }
+  });
+
+  it('switches accent palette in light mode and controls motion state cleanly', () => {
+    const mockCtx = createMockCanvasContext();
+    const origGetContext = HTMLCanvasElement.prototype.getContext;
+    HTMLCanvasElement.prototype.getContext = vi.fn(() => mockCtx) as unknown as typeof HTMLCanvasElement.prototype.getContext;
+
+    try {
+      env.light = true;
+      expect(accent(0)).toEqual(LIGHT_BLUE);
+      expect(accent(1)).toEqual(LIGHT_RED);
+
+      setEngineStaticMode(true);
+      expect(env.staticMode).toBe(true);
+      expect(isMotionDisabled()).toBe(true);
+
+      const canvas = document.createElement('canvas');
+      Object.defineProperty(canvas, 'clientWidth', { value: 960, configurable: true });
+      Object.defineProperty(canvas, 'clientHeight', { value: 540, configurable: true });
+
+      const scene = new WorldScene(canvas, { mode: 'hero' });
+      scene.draw(0.016, 10, true);
+      expect(scene.markerPos.length).toBe(ORIGINS.length);
+    } finally {
+      env.light = false;
+      setEngineStaticMode(false);
       HTMLCanvasElement.prototype.getContext = origGetContext;
     }
   });

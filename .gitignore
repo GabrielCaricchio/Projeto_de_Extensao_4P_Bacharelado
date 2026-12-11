@@ -6,7 +6,6 @@
 # Dependencies and generated output
 **/node_modules/
 **/dist/
-**/target/
 **/build/
 **/tmp/
 **/out-tsc/
@@ -17,47 +16,11 @@
 **/typings/
 **/__screenshots__/
 
-# Python environments, caches, and artifacts
-**/.venv/
-**/venv/
-**/env/
-**/__pycache__/
-**/*.py[cod]
-**/*$py.class
-**/*.so
-**/.pytest_cache/
-**/.mypy_cache/
-**/.ruff_cache/
-**/*.egg-info/
-**/.coverage
-**/htmlcov/
-**/.chroma/
-**/.cache/
-
-# Maven wrapper binary and help file
-**/.mvn/wrapper/maven-wrapper.jar
-**/HELP.md
-
 # IDEs and editors
 .idea/
 .vscode/
-**/.project
-**/.classpath
-**/.factorypath
-**/.settings/
-**/.springBeans
-**/.sts4-cache/
-**/.apt_generated/
-**/.nb-gradle/
-**/nbproject/private/
-**/nbbuild/
-**/nbdist/
-**/*.iml
-**/*.iws
-**/*.ipr
-**/*.launch
-**/*.sublime-workspace
 **/.history/
+**/*.sublime-workspace
 
 # Operating system and logs
 .DS_Store
@@ -73,6 +36,4 @@ libpeerconnection.log
 
 # Vercel local artifacts
 .vercel/
-
-
 .vercel

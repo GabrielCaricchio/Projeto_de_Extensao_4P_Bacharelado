@@ -1,4 +1,4 @@
-name: CI/CD - Build, Test and Deploy
+name: CI/CD - Build, Tests & Vercel Deploy
 
 on:
   push:
@@ -17,12 +17,9 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
-  test-frontend:
-    name: Front-end Tests & Build (Angular)
+  quality-and-unit-tests:
+    name: Lint, Typecheck & Unit Tests
     runs-on: ubuntu-latest
-    defaults:
-      run:
-        working-directory: front-end
     env:
       CI: true
       NG_CLI_ANALYTICS: false
@@ -30,96 +27,62 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Setup Node.js
+      - name: Setup Node.js 24
         uses: actions/setup-node@v4
         with:
           node-version: "24"
           cache: npm
-          cache-dependency-path: front-end/package-lock.json
+          cache-dependency-path: package-lock.json
 
       - name: Install dependencies
         run: npm ci
 
-      - name: Run unit tests and coverage (Vitest)
-        run: npm test -- --watch=false --coverage
+      - name: Lint API scripts and TypeScript typecheck
+        run: npm run lint
 
-      - name: Build production bundle
-        run: npm run build
+      - name: Run API unit tests (node:test)
+        run: node --test lib/cyberbot.test.mjs
 
-  test-backend:
-    name: Back-end Tests & Package (Spring Boot)
+      - name: Run Angular unit and component tests with coverage (Vitest)
+        run: npm --workspace=front-end test -- --watch=false --coverage
+
+  build-and-integration-tests:
+    name: Production Build & HTTP Integration Tests
+    needs: [quality-and-unit-tests]
     runs-on: ubuntu-latest
-    defaults:
-      run:
-        working-directory: back-end
-    steps:
-      - name: Checkout repository
-        uses: actions/checkout@v4
-
-      - name: Setup Java 21
-        uses: actions/setup-java@v4
-        with:
-          distribution: temurin
-          java-version: "21"
-          cache: maven
-
-      - name: Cache Maven Wrapper distribution
-        uses: actions/cache@v4
-        with:
-          path: ~/.m2/wrapper
-          key: ${{ runner.os }}-maven-wrapper-${{ hashFiles('back-end/.mvn/wrapper/maven-wrapper.properties') }}
-          restore-keys: |
-            ${{ runner.os }}-maven-wrapper-
-
-      - name: Ensure Maven Wrapper is executable
-        run: chmod +x mvnw
-
-      - name: Run unit tests
-        env:
-          MVNW_VERBOSE: "true"
-        run: ./mvnw -B test
-
-      - name: Verify JAR packaging
-        run: ./mvnw -B package -DskipTests
-
-  test-chatbot:
-    name: Chatbot Tests (FastAPI)
-    runs-on: ubuntu-latest
-    defaults:
-      run:
-        working-directory: chatbot
     env:
-      GROQ_API_KEY: ""
+      CI: true
+      NG_CLI_ANALYTICS: false
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Setup Python 3.12
-        uses: actions/setup-python@v5
+      - name: Setup Node.js 24
+        uses: actions/setup-node@v4
         with:
-          python-version: "3.12"
-          cache: pip
-          cache-dependency-path: |
-            chatbot/requirements.txt
-            chatbot/requirements-test.txt
+          node-version: "24"
+          cache: npm
+          cache-dependency-path: package-lock.json
 
       - name: Install dependencies
-        run: |
-          python -m pip install --upgrade pip
-          pip install -r requirements.txt -r requirements-test.txt
+        run: npm ci
 
-      - name: Syntax check
-        run: python -m py_compile chatbot.py test_chatbot.py
+      - name: Build Angular production bundle
+        run: npm run build
 
-      - name: Run pytest suite with coverage
-        run: pytest -v --cov=chatbot --cov-report=term-missing
+      - name: Run full-stack HTTP & serverless integration tests
+        run: npm run test:integration
 
-      - name: Run smoke test script
-        run: python test_chatbot.py
+      - name: Upload built frontend artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: front-end-dist
+          path: front-end/dist/front-end/browser
+          retention-days: 7
 
   deploy-vercel:
     name: Deploy to Vercel (Production)
-    needs: [test-frontend, test-backend, test-chatbot]
+    needs: [build-and-integration-tests]
     if: (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     environment:
@@ -144,18 +107,20 @@ jobs:
           done
           exit $missing
 
-      - name: Setup Node.js
+      - name: Setup Node.js 24
         uses: actions/setup-node@v4
         with:
           node-version: "24"
+          cache: npm
+          cache-dependency-path: package-lock.json
 
       - name: Install Vercel CLI
-        run: npm install --global vercel@68.2.0
+        run: npm install --global vercel@latest
 
-      - name: Pull Vercel environment and settings
+      - name: Pull Vercel production settings
         run: vercel pull --yes --environment=production
 
-      - name: Build Vercel services for production
+      - name: Build project via Vercel CLI
         run: vercel build --prod --yes
 
       - name: Deploy prebuilt artifacts to Vercel
@@ -172,9 +137,11 @@ jobs:
           echo "url=$url" >> "$GITHUB_OUTPUT"
           echo "Deployed to Vercel: $url"
 
-      - name: Verify production health
+      - name: Verify production health and homepage
         run: |
           set -euo pipefail
+          curl --fail --silent --show-error --retry 4 --retry-delay 5 https://cybertech4p.vercel.app/api/health
+          echo ""
           curl --fail --silent --show-error --retry 4 --retry-delay 5 https://cybertech4p.vercel.app/health
           echo ""
           curl --fail --silent --show-error --retry 4 --retry-delay 5 -o /dev/null https://cybertech4p.vercel.app/
