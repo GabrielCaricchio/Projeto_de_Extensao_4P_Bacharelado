@@ -1,7 +1,7 @@
 import { Component, DestroyRef, afterNextRender, computed, effect, inject, signal } from '@angular/core';
 import { TacticalAudioService } from '../services/tactical-audio.service';
 import { ThemeService } from '../services/theme.service';
-import { ChatService } from '../services/chat.service';
+import { CHAT_HISTORY_LIMIT, ChatHistoryMessage, ChatService } from '../services/chat.service';
 import { FontSizeService } from '../services/font-size.service';
 import { SiteModeService } from '../services/site-mode.service';
 import {
@@ -1135,11 +1135,17 @@ export class CyberneticSiteComponent {
       const chatSendBtn = $('#chatSendBtn') as HTMLButtonElement | null;
       const feed = $('#chatMessagesFeed');
       const typingIndicator = $('#chatTypingIndicator');
+      const historyCountEl = $('#cyberChatHistoryCount');
+      const clearHistoryBtn = $('#cyberClearChatBtn') as HTMLButtonElement | null;
+      const welcomeRow = feed?.querySelector('.chat-bubble-row')?.cloneNode(true) as HTMLElement | null;
 
       let isSending = false;
 
+      const escapeHtml = (value: string): string =>
+        value.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+
       const formatBotText = (text: string): string => {
-        let safe = text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+        let safe = escapeHtml(text);
         safe = safe.replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>');
         const paras = safe.split(/\n\n+/);
         return paras
@@ -1158,32 +1164,54 @@ export class CyberneticSiteComponent {
           .join('');
       };
 
-      const getTimeStr = (): string => {
-        const d = new Date();
-        return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
-      };
-
-      const appendMessage = (sender: 'user' | 'bot', contentHtml: string) => {
-        if (!feed) return;
+      const createMessageRow = (entry: ChatHistoryMessage): HTMLElement => {
+        const isUser = entry.sender === 'user';
         const row = document.createElement('div');
-        row.className = `chat-bubble-row ${sender === 'user' ? 'user-row' : 'bot-row'}`;
+        row.className = `chat-bubble-row ${isUser ? 'user-row' : 'bot-row'}`;
+        row.dataset['sender'] = entry.sender;
 
         const avatar = document.createElement('div');
-        avatar.className = `chat-avatar ${sender === 'user' ? 'user-avatar' : 'bot-avatar'}`;
+        avatar.className = `chat-avatar ${isUser ? 'user-avatar' : 'bot-avatar'}`;
         avatar.setAttribute('aria-hidden', 'true');
-        avatar.innerHTML =
-          sender === 'user'
-            ? '<svg class="chat-avatar-icon" width="21" height="21" style="width:21px;height:21px;display:block;flex-shrink:0;" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="8.5" r="3.5" stroke="currentColor" stroke-width="1.9"/><path d="M5.5 19.5c0-3.3 2.9-5.5 6.5-5.5s6.5 2.2 6.5 5.5" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></svg>'
-            : '<svg class="chat-avatar-icon" width="21" height="21" style="width:21px;height:21px;display:block;flex-shrink:0;" viewBox="0 0 24 24" fill="none"><path d="M12 3v3" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><circle cx="12" cy="2.5" r="1.3" fill="currentColor"/><rect x="4" y="6" width="16" height="13" rx="4" stroke="currentColor" stroke-width="1.8"/><path d="M2 11v3M22 11v3" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><circle cx="9.2" cy="11.5" r="1.4" fill="currentColor"/><circle cx="14.8" cy="11.5" r="1.4" fill="currentColor"/><path d="M8.5 15.5h7" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>';
+        avatar.innerHTML = isUser
+          ? '<svg class="chat-avatar-icon" width="21" height="21" style="width:21px;height:21px;display:block;flex-shrink:0;" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="8.5" r="3.5" stroke="currentColor" stroke-width="1.9"/><path d="M5.5 19.5c0-3.3 2.9-5.5 6.5-5.5s6.5 2.2 6.5 5.5" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></svg>'
+          : '<svg class="chat-avatar-icon" width="21" height="21" style="width:21px;height:21px;display:block;flex-shrink:0;" viewBox="0 0 24 24" fill="none"><path d="M12 3v3" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><circle cx="12" cy="2.5" r="1.3" fill="currentColor"/><rect x="4" y="6" width="16" height="13" rx="4" stroke="currentColor" stroke-width="1.8"/><path d="M2 11v3M22 11v3" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><circle cx="9.2" cy="11.5" r="1.4" fill="currentColor"/><circle cx="14.8" cy="11.5" r="1.4" fill="currentColor"/><path d="M8.5 15.5h7" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>';
+
+        const contentHtml = isUser
+          ? `<p style="margin: 0;">${escapeHtml(entry.text)}</p>`
+          : entry.isError
+            ? `<p class="bot-unavailable-text" style="margin: 0;"><strong>${escapeHtml(entry.text)}</strong></p>`
+            : formatBotText(entry.text);
 
         const bubble = document.createElement('div');
-        bubble.className = `chat-bubble ${sender === 'user' ? 'user-bubble' : 'bot-bubble'}`;
-        bubble.innerHTML = `${contentHtml}<span class="chat-time">${getTimeStr()}</span>`;
+        bubble.className = `chat-bubble ${isUser ? 'user-bubble' : 'bot-bubble'}`;
+        bubble.innerHTML =
+          `<div class="chat-sender"><strong>${escapeHtml(entry.senderName)}</strong></div>` +
+          `${contentHtml}` +
+          `<span class="chat-time">${escapeHtml(entry.time)}</span>`;
 
         row.appendChild(avatar);
         row.appendChild(bubble);
-        feed.appendChild(row);
+        return row;
+      };
 
+      const renderChatHistory = () => {
+        const saved = this.chat.history();
+        if (historyCountEl) {
+          historyCountEl.textContent = `Histórico: ${saved.length}/${CHAT_HISTORY_LIMIT}`;
+        }
+        if (clearHistoryBtn) {
+          clearHistoryBtn.hidden = saved.length === 0;
+          clearHistoryBtn.disabled = isSending;
+        }
+        if (!feed) return;
+        feed.innerHTML = '';
+        if (saved.length < CHAT_HISTORY_LIMIT && welcomeRow) {
+          feed.appendChild(welcomeRow.cloneNode(true));
+        }
+        saved.forEach((entry) => {
+          feed.appendChild(createMessageRow(entry));
+        });
         feed.scrollTop = feed.scrollHeight;
       };
 
@@ -1193,10 +1221,11 @@ export class CyberneticSiteComponent {
 
         isSending = true;
         if (chatSendBtn) chatSendBtn.disabled = true;
-
-        const userHtml = `<p style="margin: 0;">${msg.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')}</p>`;
-        appendMessage('user', userHtml);
+        if (clearHistoryBtn) clearHistoryBtn.disabled = true;
         if (chatInput) chatInput.value = '';
+
+        const request$ = this.chat.sendMessageAndSave(msg);
+        renderChatHistory();
 
         if (typingIndicator) {
           typingIndicator.style.display = 'flex';
@@ -1205,27 +1234,16 @@ export class CyberneticSiteComponent {
 
         audio.playTone(950, 0.04, 'sine', 0.02);
 
-        this.chat.enviarMensagem(msg).subscribe({
-          next: (res) => {
+        request$.subscribe({
+          next: ({ isUnavailable }) => {
             isSending = false;
             if (chatSendBtn) chatSendBtn.disabled = false;
             if (typingIndicator) typingIndicator.style.display = 'none';
 
-            const isUnavailable =
-              res.apiAvailable === false ||
-              (res.reply || '').trim().toLowerCase() === 'funcionamento indisponível';
-
+            renderChatHistory();
             if (isUnavailable) {
-              appendMessage(
-                'bot',
-                '<p class="bot-unavailable-text" style="margin: 0;"><strong>Funcionamento indisponível</strong></p>'
-              );
               audio.playAlertTone();
             } else {
-              const replyHtml = formatBotText(
-                res.reply || 'Recebi sua pergunta. Como mais posso te orientar sobre segurança digital?'
-              );
-              appendMessage('bot', replyHtml);
               audio.playContainmentShield();
             }
             Scroll.refresh();
@@ -1235,15 +1253,21 @@ export class CyberneticSiteComponent {
             if (chatSendBtn) chatSendBtn.disabled = false;
             if (typingIndicator) typingIndicator.style.display = 'none';
 
-            appendMessage(
-              'bot',
-              '<p class="bot-unavailable-text" style="margin: 0;"><strong>Funcionamento indisponível</strong></p>'
-            );
+            renderChatHistory();
             audio.playAlertTone();
             Scroll.refresh();
           }
         });
       };
+
+      if (clearHistoryBtn) {
+        listen(clearHistoryBtn, 'click', () => {
+          if (isSending) return;
+          this.chat.clearHistory();
+          renderChatHistory();
+          Scroll.refresh();
+        });
+      }
 
       if (chatForm) {
         listen(chatForm, 'submit', (e: Event) => {
@@ -1258,6 +1282,8 @@ export class CyberneticSiteComponent {
           if (prompt) sendMessage(prompt);
         });
       });
+
+      renderChatHistory();
     };
 
     // -------------------------------------------------------------

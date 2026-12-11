@@ -466,6 +466,21 @@
                 </div>
               </div>
 
+              <div class="simple-chat-history-bar" aria-live="polite">
+                <span class="simple-chat-history-status">
+                  Histórico salvo: {{ savedChatCount() }}/{{ chatHistoryLimit }} mensagens
+                </span>
+                @if (savedChatCount() > 0) {
+                  <button type="button"
+                          id="simpleClearChatBtn"
+                          class="simple-clear-chat-btn"
+                          [disabled]="isSendingChat()"
+                          (click)="clearChatHistory()">
+                    Limpar histórico
+                  </button>
+                }
+              </div>
+
               <div class="simple-chat-feed"
                    #simpleChatFeed
                    id="simpleChatFeed"
@@ -474,11 +489,12 @@
                    aria-label="Mensagens da conversa com o CyberBot">
                 @for (msg of chatMessages(); track msg.id) {
                   <div class="simple-chat-row"
+                       [attr.data-sender]="msg.sender"
                        [class.is-user]="msg.sender === 'user'"
-                       [class.is-bot]="msg.sender === 'bot'">
+                       [class.is-bot]="msg.sender === 'assistant'">
                     <div class="simple-chat-bubble" [class.is-error]="msg.isError">
                       <div class="simple-chat-sender">
-                        <strong>{{ msg.sender === 'user' ? 'Você' : 'CyberBot' }}</strong>
+                        <strong>{{ msg.senderName }}</strong>
                         <span aria-hidden="true">·</span>
                         <span>{{ msg.time }}</span>
                       </div>

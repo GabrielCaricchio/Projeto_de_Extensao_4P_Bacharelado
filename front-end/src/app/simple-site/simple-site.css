@@ -784,6 +784,41 @@
   border-color: var(--s-accent);
   background: var(--s-accent-soft);
 }
+.simple-chat-history-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding: 10px 20px;
+  border-bottom: 1px solid var(--s-border);
+  background: var(--s-surface);
+  font-size: 0.85rem;
+}
+.simple-chat-history-status {
+  color: var(--s-muted);
+  font-weight: 600;
+}
+.simple-clear-chat-btn {
+  background: transparent;
+  color: var(--s-accent);
+  border: 1px solid var(--s-border);
+  border-radius: 8px;
+  padding: 6px 12px;
+  min-height: 36px;
+  font-family: inherit;
+  font-size: 0.85rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+.simple-clear-chat-btn:hover:not(:disabled) {
+  border-color: var(--s-accent);
+  background: var(--s-accent-soft);
+}
+.simple-clear-chat-btn:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
 .simple-chat-feed {
   padding: 20px;
   min-height: 280px;

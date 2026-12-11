@@ -9,7 +9,11 @@ import {
   signal,
   viewChild
 } from '@angular/core';
-import { ChatService } from '../services/chat.service';
+import {
+  CHAT_HISTORY_LIMIT,
+  ChatMessageSender,
+  ChatService
+} from '../services/chat.service';
 import { FontSizeService } from '../services/font-size.service';
 import { SiteModeService } from '../services/site-mode.service';
 import { QUIZ_QUESTIONS, QuizQuestion, TOPICS_DATA, TopicDetail } from '../core/topics-data';
@@ -28,12 +32,26 @@ export type TopicCategory = TopicCategoryId;
 
 interface SimpleChatMessage {
   id: number;
-  sender: 'user' | 'bot';
+  sender: ChatMessageSender;
+  senderName: string;
   paragraphs: string[];
   rawText: string;
   time: string;
   isError?: boolean;
 }
+
+const SIMPLE_WELCOME_MESSAGE: SimpleChatMessage = {
+  id: 0,
+  sender: 'assistant',
+  senderName: 'CyberBot',
+  paragraphs: [
+    'Olá! Eu sou o CyberBot, assistente educativo da CyberTech.',
+    'Posso explicar como evitar golpes, proteger senhas, lidar com cyberbullying e usar inteligência artificial com responsabilidade. Escolha uma pergunta pronta abaixo ou escreva sua dúvida.'
+  ],
+  rawText:
+    'Olá! Eu sou o CyberBot, assistente educativo da CyberTech. Posso explicar como evitar golpes, proteger senhas, lidar com cyberbullying e usar inteligência artificial com responsabilidade.',
+  time: 'Agora'
+};
 
 interface TutorialStep {
   icon: 'home' | 'book' | 'sliders' | 'chat' | 'shield';
@@ -152,24 +170,35 @@ export class SimpleSiteComponent {
 
   readonly activeTopic = signal<TopicDetail | null>(null);
 
-  // Chatbot conectado à API /api/chat
+  // Chatbot conectado à API /api/chat (histórico persistente das últimas 20 mensagens)
   readonly quickPrompts = QUICK_PROMPTS;
-  readonly chatMessages = signal<SimpleChatMessage[]>([
-    {
-      id: 1,
-      sender: 'bot',
-      paragraphs: [
-        'Olá! Eu sou o CyberBot, assistente educativo da CyberTech.',
-        'Posso explicar como evitar golpes, proteger senhas, lidar com cyberbullying e usar inteligência artificial com responsabilidade. Escolha uma pergunta pronta abaixo ou escreva sua dúvida.'
-      ],
-      rawText:
-        'Olá! Eu sou o CyberBot, assistente educativo da CyberTech. Posso explicar como evitar golpes, proteger senhas, lidar com cyberbullying e usar inteligência artificial com responsabilidade.',
-      time: 'Agora'
-    }
-  ]);
+  readonly chatHistoryLimit = CHAT_HISTORY_LIMIT;
+  readonly savedChatCount = computed(() => this.chat.history().length);
+  readonly chatMessages = computed<SimpleChatMessage[]>(() => {
+    const history = this.chat.history();
+    const mapped: SimpleChatMessage[] = history.map((entry) => {
+      const cleanRaw = entry.text.replace(/\*\*(.*?)\*\*/g, '$1');
+      const paragraphs =
+        entry.sender === 'user'
+          ? [entry.text]
+          : entry.text
+              .split(/\n\n+/)
+              .map((p) => p.replace(/\*\*(.*?)\*\*/g, '$1').trim())
+              .filter(Boolean);
+      return {
+        id: entry.id,
+        sender: entry.sender,
+        senderName: entry.senderName,
+        paragraphs: paragraphs.length ? paragraphs : [cleanRaw || entry.text],
+        rawText: cleanRaw,
+        time: entry.time,
+        isError: entry.isError
+      };
+    });
+    return history.length < CHAT_HISTORY_LIMIT ? [SIMPLE_WELCOME_MESSAGE, ...mapped] : mapped;
+  });
   readonly chatInput = signal<string>('');
   readonly isSendingChat = signal<boolean>(false);
-  private nextMessageId = 2;
 
   // Quiz interativo (10 perguntas)
   readonly quizQuestions = QUIZ_QUESTIONS;
@@ -420,6 +449,11 @@ export class SimpleSiteComponent {
   }
 
   // Chatbot (/api/chat)
+  clearChatHistory(): void {
+    if (this.isSendingChat()) return;
+    this.chat.clearHistory();
+  }
+
   sendChatMessage(customText?: string): void {
     const raw = (customText ?? this.chatInput()).trim();
     if (!raw || this.isSendingChat()) return;
@@ -428,77 +462,15 @@ export class SimpleSiteComponent {
     if (!customText) {
       this.chatInput.set('');
     }
-
-    const now = this.formatTime();
-    this.chatMessages.update((list) => [
-      ...list,
-      {
-        id: this.nextMessageId++,
-        sender: 'user',
-        paragraphs: [raw],
-        rawText: raw,
-        time: now
-      }
-    ]);
     this.scrollChatToBottom();
 
-    this.chat.enviarMensagem(raw).subscribe({
-      next: (res) => {
+    this.chat.sendMessageAndSave(raw).subscribe({
+      next: () => {
         this.isSendingChat.set(false);
-        const isUnavailable =
-          res.apiAvailable === false ||
-          (res.reply || '').trim().toLowerCase() === 'funcionamento indisponível';
-
-        if (isUnavailable) {
-          const unavailableText = 'Funcionamento indisponível';
-          this.chatMessages.update((list) => [
-            ...list,
-            {
-              id: this.nextMessageId++,
-              sender: 'bot',
-              paragraphs: [unavailableText],
-              rawText: unavailableText,
-              time: this.formatTime(),
-              isError: true
-            }
-          ]);
-          this.scrollChatToBottom();
-          return;
-        }
-
-        const reply =
-          res.reply || 'Recebi sua pergunta. Como mais posso ajudar você a navegar com segurança?';
-        const cleanParagraphs = reply
-          .split(/\n\n+/)
-          .map((p) => p.replace(/\*\*(.*?)\*\*/g, '$1').trim())
-          .filter(Boolean);
-
-        this.chatMessages.update((list) => [
-          ...list,
-          {
-            id: this.nextMessageId++,
-            sender: 'bot',
-            paragraphs: cleanParagraphs.length ? cleanParagraphs : [reply],
-            rawText: reply.replace(/\*\*(.*?)\*\*/g, '$1'),
-            time: this.formatTime()
-          }
-        ]);
         this.scrollChatToBottom();
       },
       error: () => {
         this.isSendingChat.set(false);
-        const errorText = 'Funcionamento indisponível';
-        this.chatMessages.update((list) => [
-          ...list,
-          {
-            id: this.nextMessageId++,
-            sender: 'bot',
-            paragraphs: [errorText],
-            rawText: errorText,
-            time: this.formatTime(),
-            isError: true
-          }
-        ]);
         this.scrollChatToBottom();
       }
     });
@@ -511,11 +483,6 @@ export class SimpleSiteComponent {
         feed.scrollTop = feed.scrollHeight;
       }
     }, 20);
-  }
-
-  private formatTime(): string {
-    const d = new Date();
-    return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
   }
 
   // Quiz

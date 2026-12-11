@@ -134,6 +134,46 @@
   color: var(--text-muted, #94A3B8);
 }
 
+.chatbot-history-controls {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.chatbot-history-count {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.72rem;
+  color: rgba(255, 255, 255, 0.85);
+  background: rgba(0, 0, 0, 0.35);
+  border: 1px solid rgba(0, 229, 255, 0.25);
+  padding: 5px 12px;
+  border-radius: 999px;
+}
+
+.chatbot-clear-btn {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: #00E5FF;
+  background: rgba(0, 229, 255, 0.1);
+  border: 1px solid rgba(0, 229, 255, 0.35);
+  padding: 5px 12px;
+  border-radius: 999px;
+  cursor: pointer;
+  transition: background 0.2s ease, border-color 0.2s ease;
+}
+
+.chatbot-clear-btn:hover:not(:disabled) {
+  background: rgba(0, 229, 255, 0.22);
+  border-color: #00E5FF;
+}
+
+.chatbot-clear-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
 .chatbot-telemetry-badge {
   display: flex;
   align-items: center;
@@ -333,6 +373,24 @@
   line-height: 1.6;
   position: relative;
   overflow-wrap: anywhere;
+}
+
+:host ::ng-deep .chat-sender {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  margin-bottom: 6px;
+  opacity: 0.88;
+}
+
+:host ::ng-deep .bot-bubble .chat-sender {
+  color: #00E5FF;
+}
+
+:host ::ng-deep .user-bubble .chat-sender {
+  color: rgba(255, 255, 255, 0.92);
+  text-align: right;
 }
 
 :host ::ng-deep .bot-bubble {
@@ -679,6 +737,22 @@
 
 :host-context(body.cyber-light-theme) ::ng-deep .bot-bubble strong {
   color: #0284C7;
+}
+
+:host-context(body.cyber-light-theme) ::ng-deep .bot-bubble .chat-sender {
+  color: #0284C7;
+}
+
+:host-context(body.cyber-light-theme) .chatbot-history-count {
+  color: #0F172A;
+  background: rgba(255, 255, 255, 0.85);
+  border-color: rgba(2, 132, 199, 0.25);
+}
+
+:host-context(body.cyber-light-theme) .chatbot-clear-btn {
+  color: #0284C7;
+  background: rgba(2, 132, 199, 0.1);
+  border-color: rgba(2, 132, 199, 0.35);
 }
 
 :host-context(body.cyber-light-theme) ::ng-deep .bot-unavailable-text,
